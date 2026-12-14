@@ -1,78 +1,88 @@
-import pkg from "pg";
 import dotenv from "dotenv";
-import { createPricesTable, PricesModel } from "../models/Price.js";
-import { createUsersTable } from "../models/User.js";
-
-dotenv.config();
-
-const { Pool } = pkg;
-
-const isProduction = !!process.env.DATABASE_URL;
-
-export const pool = new Pool(
-  isProduction
-    ? {
-        // 🌐 Producción (Vercel + Neon)
-        connectionString: process.env.DATABASE_URL,
-        ssl: {
-          require: true,
-          rejectUnauthorized: false,
-        },
-        max: 5, // ideal para serverless
-      }
-    : {
-        // 💻 Desarrollo (local)
-        host: process.env.POSTGRES_HOST,
-        user: process.env.POSTGRES_USER,
-        password: process.env.POSTGRES_PASSWORD,
-        database: process.env.POSTGRES_DATABASE,
-        port: process.env.POSTGRES_PORT || 5432,
-      },
-);
-
-export const initDB = async () => {
-  try {
-    await createPricesTable();
-    await createUsersTable();
-
-    console.log("✅ Tabla Prices y Users verificada/creada");
-  } catch (error) {
-    console.error("❌ Error creando tabla:", error);
-  }
-};
-/*
+import pg from "pg";
 import { Sequelize } from "sequelize";
-import dotenv from "dotenv";
+
 dotenv.config();
+
+const sequelizeOptions = {
+  dialect: "postgres",
+
+  // Le indicamos explícitamente a Sequelize qué driver usar
+  dialectModule: pg,
+
+  logging: false,
+
+  pool: {
+    max: 3,
+    min: 0,
+    idle: 10000,
+    acquire: 30000,
+  },
+};
 
 let sequelize;
 
 if (process.env.DATABASE_URL) {
-  // 🌐 Producción (Render + Neon)
+  // Neon / PostgreSQL remoto
   sequelize = new Sequelize(process.env.DATABASE_URL, {
-    dialect: "postgres",
-    protocol: "postgres",
-    logging: false,
+    ...sequelizeOptions,
+
     dialectOptions: {
       ssl: {
         require: true,
         rejectUnauthorized: false,
       },
+
+      connectionTimeoutMillis: 30000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
     },
   });
 } else {
-  // 💻 Desarrollo (pgAdmin local)
+  // PostgreSQL local
   sequelize = new Sequelize(
     process.env.POSTGRES_DATABASE,
     process.env.POSTGRES_USER,
     process.env.POSTGRES_PASSWORD,
     {
-      host: process.env.POSTGRES_HOST,
-      dialect: process.env.DB_DIALECT,
-      logging: false,
-    }
+      ...sequelizeOptions,
+
+      host: process.env.POSTGRES_HOST || "localhost",
+      port: process.env.POSTGRES_PORT || 5432,
+    },
   );
 }
 
+let dbReadyPromise = null;
+
+export const initDB = () => {
+  if (!dbReadyPromise) {
+    dbReadyPromise = (async () => {
+      try {
+        await sequelize.authenticate();
+
+        await sequelize.sync();
+
+        const { createPriceHistoryTable } =
+          await import("../models/PriceHistory.js");
+
+        await createPriceHistoryTable();
+
+        console.log(
+          "✅ Base de datos conectada y tablas verificadas correctamente",
+        );
+      } catch (error) {
+        dbReadyPromise = null;
+
+        console.error("❌ Error inicializando la base de datos:", error);
+
+        throw error;
+      }
+    })();
+  }
+
+  return dbReadyPromise;
+};
+
 export default sequelize;
-*/
+export { sequelize };

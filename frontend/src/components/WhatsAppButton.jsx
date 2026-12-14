@@ -1,43 +1,32 @@
-// WhatsAppButton.jsx
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 
 export default function WhatsAppButton({ rates }) {
-  const phoneNumber = "5491122947537";
-
   const message = useMemo(() => {
     if (!rates) return "Un problema ocurrió al obtener las tasas de cambio.";
 
     return `
-🌤 FELIZ DÍA TE DESEA 
-         CAMBIOS RECORD 🌥
-   Haz tus cambios desde
+🌤️ ¡FELIZ DÍA! *CAMBIOS RECORD* 🌥️
+               TASAS DEL DÍA
+               
+━━━━━━━━━━━━━━━━━━━━━━━━
+🇨🇴 a 🇻🇪: ${rates.COL || "-"}      |   🇨🇱 a 🇻🇪: ${rates.CHL || "-"}
 
-🇨🇴 a 🇻🇪: ${rates.COL?.toFixed(2) || "-"}         |    🇨🇱 a 🇻🇪: ${
-      rates.CHL?.toFixed(4) || "-"
-    }
+🇲🇽 a 🇻🇪: ${rates.MEX || "-"}    |   🇦🇷 a 🇻🇪: ${rates.ARG || "-"}
 
-🇲🇽 a 🇻🇪: ${rates.MEX?.toFixed(2) || "-"}       |    🇦🇷 a 🇻🇪: ${
-      rates.ARG?.toFixed(4) || "-"
-    }
+🇵🇪 a 🇻🇪: ${rates.PER || "-"}  |   🇧🇷 a 🇻🇪: ${rates.BRA || "-"}
 
-🇵🇪 a 🇻🇪: ${rates.PER?.toFixed(2) || "-"}     |    🇧🇷 a 🇻🇪: ${
-      rates.BRA?.toFixed(2) || "-"
-    }
+🇪🇸 a 🇻🇪: ${rates.ESP || "-"}  |   🇺🇾 a 🇻🇪: ${rates.URU || "-"} 
 
-🇪🇸 a 🇻🇪: ${rates.ESP?.toFixed(2) || "-"}     |    🇺🇾 a 🇻🇪: ${
-      rates.URU?.toFixed(2) || "-"
-    } 
+🇺🇸 a 🇻🇪: ${rates.USD || "-"}  |   🇵🇦 a 🇻🇪: ${rates.PAN || "-"}
 
-🇺🇸 a 🇻🇪: ${rates.USD?.toFixed(2) || "-"}     |    🇻🇪 a 🇨🇴: ${
-      rates.VEN_COL?.toFixed(2) || "-"
-    }   
- 
-⚠ A considerar:
-💬 Pedir número de cuenta
-antes de consignar o transferir
+                 🇻🇪 a 🇨🇴: ${rates.VEN_COL || "-"}   
+━━━━━━━━━━━━━━━━━━━━━━━━
 
-💬 Tasa sujeta a cambios
-sin previo aviso
+⚠️ A CONSIDERAR
+
+💬 Solicita el número de cuenta antes de transferir.
+
+💬 Tasa sujeta a cambios sin previo aviso.
 `;
   }, [rates]);
 

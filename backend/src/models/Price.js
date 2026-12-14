@@ -1,127 +1,228 @@
-import { pool } from "../config/db.js";
+import { DataTypes, Model } from "sequelize";
+import sequelize from "../config/db.js";
+
+export class Price extends Model {}
+
+Price.init(
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true,
+    },
+
+    fiat: {
+      type: DataTypes.STRING(10),
+      allowNull: false,
+      unique: true,
+      set(value) {
+        this.setDataValue("fiat", value?.trim().toUpperCase());
+      },
+    },
+
+    buyPrice: {
+      type: DataTypes.DECIMAL(20, 8),
+      allowNull: true,
+      field: "buy_price",
+    },
+
+    sellPrice: {
+      type: DataTypes.DECIMAL(20, 8),
+      allowNull: true,
+      field: "sell_price",
+    },
+
+    buyMin: {
+      type: DataTypes.DECIMAL(20, 8),
+      allowNull: true,
+      field: "buy_min",
+    },
+
+    buyMax: {
+      type: DataTypes.DECIMAL(20, 8),
+      allowNull: true,
+      field: "buy_max",
+    },
+
+    sellMin: {
+      type: DataTypes.DECIMAL(20, 8),
+      allowNull: true,
+      field: "sell_min",
+    },
+
+    sellMax: {
+      type: DataTypes.DECIMAL(20, 8),
+      allowNull: true,
+      field: "sell_max",
+    },
+
+    buyMethods: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+      field: "buy_methods",
+    },
+
+    sellMethods: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+      field: "sell_methods",
+    },
+
+    buyAdvertiser: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: "buy_advertiser",
+    },
+
+    sellAdvertiser: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: "sell_advertiser",
+    },
+
+    buyPosition: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: "buy_position",
+    },
+
+    sellPosition: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: "sell_position",
+    },
+
+    source: {
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      defaultValue: "BINANCE_P2P",
+    },
+
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+      field: "updated_at",
+    },
+  },
+  {
+    sequelize,
+    modelName: "Price",
+    tableName: "prices_by_fiat",
+    timestamps: false,
+
+    indexes: [
+      {
+        unique: true,
+        fields: ["fiat"],
+      },
+      {
+        fields: ["updated_at"],
+      },
+    ],
+  },
+);
 
 export const createPricesTable = async () => {
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS prices_by_fiat (
-        id SERIAL PRIMARY KEY,
-        fiat VARCHAR(10) UNIQUE NOT NULL,
-        buy_price NUMERIC,
-        sell_price NUMERIC,
-        buy_methods JSONB,
-        sell_methods JSONB,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
-    `);
-    console.log("✅ Tabla prices_by_fiat verificada/creada");
-  } catch (error) {
-    console.error("❌ Error creando tabla prices_by_fiat:", error);
-  }
+  await Price.sync();
+};
+
+const toNumber = (value) => {
+  if (value === null || value === undefined) return null;
+  return Number(value);
+};
+
+const toPlain = (row) => {
+  if (!row) return null;
+
+  const value = row.get({ plain: true });
+
+  return {
+    ...value,
+
+    buyPrice: toNumber(value.buyPrice),
+    sellPrice: toNumber(value.sellPrice),
+    buyMin: toNumber(value.buyMin),
+    buyMax: toNumber(value.buyMax),
+    sellMin: toNumber(value.sellMin),
+    sellMax: toNumber(value.sellMax),
+
+    buyMethods: value.buyMethods || [],
+    sellMethods: value.sellMethods || [],
+  };
 };
 
 export const PricesModel = {
-  async getAll() {
-    const result = await pool.query(
-      "SELECT * FROM prices_by_fiat ORDER BY fiat ASC",
-    );
-    return result.rows.map((row) => ({
-      ...row,
-      buy_price: Number(row.buy_price),
-      sell_price: Number(row.sell_price),
-      buy_methods: row.buy_methods || [],
-      sell_methods: row.sell_methods || [],
-      updated_at: row.updated_at,
-    }));
+  async getAll(options = {}) {
+    const rows = await Price.findAll({
+      order: [["fiat", "ASC"]],
+      ...options,
+    });
+
+    return rows.map(toPlain);
   },
 
-  async getByFiat(fiat) {
-    const result = await pool.query(
-      "SELECT * FROM prices_by_fiat WHERE fiat = $1",
-      [fiat],
+  async getByFiat(fiat, options = {}) {
+    return toPlain(
+      await Price.findOne({
+        where: {
+          fiat: fiat?.trim().toUpperCase(),
+        },
+        ...options,
+      }),
     );
-    return result.rows[0];
   },
 
-  async create({
-    fiat,
-    buyPrice,
-    sellPrice,
-    buyMethods = [],
-    sellMethods = [],
-  }) {
-    const result = await pool.query(
-      `
-      INSERT INTO prices_by_fiat (fiat, buy_price, sell_price, buy_methods, sell_methods, updated_at)
-      VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)
-      RETURNING *
-      `,
-      [
-        fiat,
-        buyPrice,
-        sellPrice,
-        JSON.stringify(buyMethods),
-        JSON.stringify(sellMethods),
-      ],
+  async create(values, options = {}) {
+    return toPlain(
+      await Price.create(
+        {
+          ...values,
+          fiat: values.fiat?.trim().toUpperCase(),
+        },
+        options,
+      ),
     );
-    return result.rows[0];
   },
 
-  async update(
-    fiat,
-    { buyPrice, sellPrice, buyMethods = [], sellMethods = [] },
-  ) {
-    const result = await pool.query(
-      `
-      UPDATE prices_by_fiat
-      SET buy_price = $1,
-          sell_price = $2,
-          buy_methods = $3,
-          sell_methods = $4,
-          updated_at = CURRENT_TIMESTAMP
-      WHERE fiat = $5
-      RETURNING *
-      `,
-      [
-        buyPrice,
-        sellPrice,
-        JSON.stringify(buyMethods),
-        JSON.stringify(sellMethods),
-        fiat,
-      ],
-    );
-    return result.rows[0];
+  async update(fiat, values, options = {}) {
+    const row = await Price.findOne({
+      where: {
+        fiat: fiat?.trim().toUpperCase(),
+      },
+      ...options,
+    });
+
+    if (!row) return null;
+
+    await row.update(values, options);
+
+    return toPlain(row);
   },
 
-  async delete(fiat) {
-    await pool.query("DELETE FROM prices_by_fiat WHERE fiat = $1", [fiat]);
+  async upsert(values, options = {}) {
+    const [row] = await Price.upsert(
+      {
+        ...values,
+        fiat: values.fiat?.trim().toUpperCase(),
+      },
+      {
+        ...options,
+        returning: true,
+      },
+    );
+
+    return toPlain(row);
   },
 
-  async upsert({
-    fiat,
-    buyPrice,
-    sellPrice,
-    buyMethods = [],
-    sellMethods = [],
-  }) {
-    await pool.query(
-      `
-    INSERT INTO prices_by_fiat (fiat, buy_price, sell_price, buy_methods, sell_methods, updated_at)
-    VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)
-    ON CONFLICT (fiat)
-    DO UPDATE SET
-      buy_price = EXCLUDED.buy_price,
-      sell_price = EXCLUDED.sell_price,
-      buy_methods = EXCLUDED.buy_methods,
-      sell_methods = EXCLUDED.sell_methods,
-      updated_at = CURRENT_TIMESTAMP
-    `,
-      [
-        fiat,
-        buyPrice,
-        sellPrice,
-        JSON.stringify(buyMethods),
-        JSON.stringify(sellMethods),
-      ],
-    );
+  async delete(fiat, options = {}) {
+    await Price.destroy({
+      where: {
+        fiat: fiat?.trim().toUpperCase(),
+      },
+      ...options,
+    });
   },
 };

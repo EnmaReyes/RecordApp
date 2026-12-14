@@ -1,53 +1,83 @@
 import express from "express";
-import dotenv from "dotenv";
 import cors from "cors";
-import { pool } from "./config/db.js";
-import routes from "./routes/routes.js";
-import authRoutes from "./routes/auth.routes.js";
+
 import { initDB } from "./config/db.js";
 
-dotenv.config();
+import routes from "./routes/routes.js";
+import historyRoutes from "./routes/history.routes.js";
+import authRoutes from "./routes/auth.routes.js";
 
 const app = express();
+
 const PORT = process.env.PORT || 3000;
 
 /* ---------- Middlewares ---------- */
+
 app.use(
   cors({
     origin: process.env.FRONTEND_URL,
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
     credentials: true,
   }),
 );
 
 app.use(express.json());
 
-/* ---------- Routes ---------- */
-app.use("/prices", routes);
+/* ---------- Database ---------- */
 
-app.use("/api", authRoutes);
-/* ---------- Health check ---------- */
-app.get("/", async (req, res) => {
+const databaseReady = initDB();
+
+app.use(async (req, res, next) => {
   try {
-    await pool.query("SELECT 1");
-    res.json({ status: "ok", db: "connected" });
+    await databaseReady;
+    next();
   } catch (error) {
-    res.status(500).json({ status: "error", error: error.message });
+    console.error("❌ Base de datos no disponible:", error);
+
+    res.status(503).json({
+      error: "Base de datos no disponible",
+      detail:
+        process.env.NODE_ENV === "production"
+          ? "No fue posible conectar con la base de datos"
+          : error.message,
+    });
   }
 });
 
-/* ---------- Start server ---------- */
+/* ---------- Routes ---------- */
+
+app.use("/prices", routes);
+
+app.use("/history", historyRoutes);
+
+app.use("/api", authRoutes);
+
+/* ---------- Health check ---------- */
+
+app.get("/", (req, res) => {
+  res.json({
+    status: "ok",
+    db: "connected",
+  });
+});
+
+/* ---------- Local server ---------- */
+
 const startServer = async () => {
   try {
-    await initDB();
+    await databaseReady;
 
-    app.listen(PORT, () => console.log(`🚀 Servidor local en puerto ${PORT}`));
+    app.listen(PORT, () => {
+      console.log(`🚀 Servidor local en puerto ${PORT}`);
+    });
   } catch (error) {
     console.error("❌ Error al iniciar:", error);
     process.exit(1);
   }
 };
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
 
 export default app;
