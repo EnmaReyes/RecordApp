@@ -2,12 +2,12 @@ import React from "react";
 import "../App.css";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import LogoLogin from "./GoogleLogin/LogoLogin.jsx";
-import { useCurrencies } from "../context/CurrencyProvider.jsx";
+import { useCurrencies } from "../context/useCurrencies.js";
 
 export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { auth, logout, useMediaQuery } = useCurrencies();
+  const { auth } = useCurrencies();
   const goToSection = (id) => {
     if (location.pathname !== "/") {
       navigate("/", { state: { scrollTo: id } });

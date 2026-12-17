@@ -36,16 +36,3 @@ export function calculateCOPtoFiat(buyPrice, sellPriceBase, margin = 0.1) {
   const result = calculateCOPtoFiatRaw(buyPrice, sellPriceBase, margin);
   return result !== null ? formatRate(result) : null;
 }
-
-export function calculateRate({ from, to, sellPrice, buyPriceBase, margin }) {
-  const pair = `${from}-${to}`;
-
-  // Mapa de reglas
-  const rules = {
-    "COP-VES": calculateCOPtoVES,
-  };
-
-  const formula = rules[pair] || calculateGeneral;
-
-  return formula(sellPrice, buyPriceBase, margin);
-}

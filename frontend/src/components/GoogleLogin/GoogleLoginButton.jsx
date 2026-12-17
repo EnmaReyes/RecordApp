@@ -1,6 +1,6 @@
 import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
 import axios from "axios";
-import { useCurrencies } from "../../context/CurrencyProvider";
+import { useCurrencies } from "../../context/useCurrencies";
 import { toast } from "react-toastify";
 
 const GoogleLoginButton = () => {

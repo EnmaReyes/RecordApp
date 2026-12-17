@@ -14,10 +14,8 @@ export default function ExchangeCard({
   from,
   to,
   buyPrice,
-  sellPrice,
   baseBuy,
   baseSell,
-  type = 1,
   initialMargin,
   onRateCalculated,
 }) {
@@ -39,7 +37,7 @@ export default function ExchangeCard({
 
     // Todas las demás tasas usan calculateGeneralRaw
     return calculateGeneralRaw(baseSell, buyPrice, marginDecimal);
-  }, [buyPrice, sellPrice, baseBuy, baseSell, margin, from, to]);
+  }, [buyPrice, baseBuy, baseSell, margin, from]);
 
   // El rate ya es un número sin formatear
   const rateNumeric = rate;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import ReactCountryFlag from "react-country-flag";
 
 const NeonModeSwitchFlag = ({
@@ -10,11 +10,16 @@ const NeonModeSwitchFlag = ({
 }) => {
   const [flip, setFlip] = useState(false);
   const [shake, setShake] = useState(false);
+  const initializedRef = useRef(false);
 
   useEffect(() => {
+    // La intención es sincronizar el modo guardado solo al montar
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+
     const saved = localStorage.getItem("mode");
     if (saved && saved !== mode) setMode(saved);
-  }, []);
+  }, [mode, setMode]);
 
   const toggle = () => {
     if (navigator.vibrate) navigator.vibrate(35);

@@ -1,9 +1,13 @@
-import React, { createContext, useState, useContext, useEffect } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
 import axios from "axios";
 import { calcSpread } from "../utils/calcs.js";
-
-const CurrencyContext = createContext();
-export const useCurrencies = () => useContext(CurrencyContext);
+import { CurrencyContext } from "./useCurrencies.js";
 
 const normalizeCurrency = (item) => ({
   id: item.id,
@@ -35,6 +39,22 @@ const normalizeCurrency = (item) => ({
 
   updatedAt: item.updatedAt ?? item.updated_at,
 });
+
+// Orden de presentación de las monedas
+const fiatOrder = [
+  "VES",
+  "COP",
+  "MXN",
+  "PEN",
+  "CLP",
+  "ARS",
+  "EUR",
+  "BRL",
+  "UYU",
+  "USD",
+  "PAN",
+  "ECU",
+];
 
 export const CurrencyProvider = ({ children }) => {
   // ============================================================
@@ -90,29 +110,10 @@ export const CurrencyProvider = ({ children }) => {
   });
 
   // ============================================================
-  // 💱 ORDEN DE LAS MONEDAS
-  // ============================================================
-
-  const fiatOrder = [
-    "VES",
-    "COP",
-    "MXN",
-    "PEN",
-    "CLP",
-    "ARS",
-    "EUR",
-    "BRL",
-    "UYU",
-    "USD",
-    "PAN",
-    "ECU",
-  ];
-
-  // ============================================================
   // 🔄 ACTUALIZA DB DESDE API EXTERNA
   // ============================================================
 
-  const updateFromApi = async () => {
+  const updateFromApi = useCallback(async () => {
     try {
       await axios.get(apiUrl, {
         headers: {
@@ -122,48 +123,51 @@ export const CurrencyProvider = ({ children }) => {
     } catch (error) {
       console.error("❌ Error updating currencies from API:", error);
     }
-  };
+  }, [apiUrl]);
 
   // ============================================================
   // 🔄 ACTUALIZA UN FIAT
   // ============================================================
 
-  const updateOneFiatApi = async (fiat) => {
-    try {
-      await axios.get(`${apiUrl}/${fiat}`, {
-        headers: {
-          "Cache-Control": "no-cache",
-        },
-      });
+  const updateOneFiatApi = useCallback(
+    async (fiat) => {
+      try {
+        await axios.get(`${apiUrl}/${fiat}`, {
+          headers: {
+            "Cache-Control": "no-cache",
+          },
+        });
 
-      const response = await axios.get(`${urlDB}/${fiat}`);
+        const response = await axios.get(`${urlDB}/${fiat}`);
 
-      const raw = response.data.data || response.data;
+        const raw = response.data.data || response.data;
 
-      const normalized = normalizeCurrency(raw);
+        const normalized = normalizeCurrency(raw);
 
-      const updated = {
-        ...normalized,
-        spread: calcSpread(normalized.sellPrice, normalized.buyPrice),
-      };
+        const updated = {
+          ...normalized,
+          spread: calcSpread(normalized.sellPrice, normalized.buyPrice),
+        };
 
-      setCurrencies((prev) =>
-        prev
-          .map((c) => (c.fiat === fiat ? updated : c))
-          .sort(
-            (a, b) => fiatOrder.indexOf(a.fiat) - fiatOrder.indexOf(b.fiat),
-          ),
-      );
-    } catch (error) {
-      console.error(`❌ Error updating ${fiat}:`, error);
-    }
-  };
+        setCurrencies((prev) =>
+          prev
+            .map((c) => (c.fiat === fiat ? updated : c))
+            .sort(
+              (a, b) => fiatOrder.indexOf(a.fiat) - fiatOrder.indexOf(b.fiat),
+            ),
+        );
+      } catch (error) {
+        console.error(`❌ Error updating ${fiat}:`, error);
+      }
+    },
+    [apiUrl, urlDB],
+  );
 
   // ============================================================
   // 💾 OBTIENE PRECIOS ACTUALES DESDE DB
   // ============================================================
 
-  const fetchFromDB = async () => {
+  const fetchFromDB = useCallback(async () => {
     try {
       const response = await axios.get(urlDB, {
         headers: {
@@ -188,13 +192,13 @@ export const CurrencyProvider = ({ children }) => {
     } catch (error) {
       console.error("❌ Error fetching currencies from DB:", error);
     }
-  };
+  }, [urlDB]);
 
   // ============================================================
   // 🕘 OBTENER LISTA DE SNAPSHOTS
   // ============================================================
 
-  const fetchSnapshots = async () => {
+  const fetchSnapshots = useCallback(async () => {
     try {
       const response = await axios.get(`${BaseUrl}/history`, {
         headers: {
@@ -234,140 +238,153 @@ export const CurrencyProvider = ({ children }) => {
 
       return [];
     }
-  };
+  }, [BaseUrl]);
 
   // ============================================================
   // 🕘 OBTENER PRECIOS DE UN SNAPSHOT
   // ============================================================
 
-  const fetchHistorySnapshot = async (snapshotId) => {
-    if (!snapshotId) {
-      setHistoryPrices([]);
-      return [];
-    }
-
-    setHistoryLoading(true);
-
-    try {
-      const response = await axios.get(
-        `${BaseUrl}/history/snapshot/${snapshotId}`,
-        {
-          headers: {
-            "Cache-Control": "no-cache",
-          },
-        },
-      );
-
-      const responseData = response.data;
-
-      /*
-       * El endpoint puede devolver:
-       *
-       * { data: {...} }
-       *
-       * o directamente:
-       *
-       * {...}
-       *
-       * o incluso:
-       *
-       * { data: [{...}] }
-       */
-      let raw = responseData?.data ?? responseData;
-
-      if (Array.isArray(raw)) {
-        raw = raw[0];
-      }
-
-      const prices = raw?.prices;
-
-      if (!prices || typeof prices !== "object") {
-        console.warn("⚠️ El snapshot no contiene prices:", snapshotId, raw);
-
+  const fetchHistorySnapshot = useCallback(
+    async (snapshotId) => {
+      if (!snapshotId) {
         setHistoryPrices([]);
         return [];
       }
 
-      const formatted = Object.values(prices)
-        .map((item) => {
-          const normalized = normalizeCurrency(item);
+      setHistoryLoading(true);
 
-          return {
-            ...normalized,
-            spread: calcSpread(normalized.sellPrice, normalized.buyPrice),
-          };
-        })
-        .sort((a, b) => fiatOrder.indexOf(a.fiat) - fiatOrder.indexOf(b.fiat));
+      try {
+        const response = await axios.get(
+          `${BaseUrl}/history/snapshot/${snapshotId}`,
+          {
+            headers: {
+              "Cache-Control": "no-cache",
+            },
+          },
+        );
 
-      setHistoryPrices(formatted);
+        const responseData = response.data;
 
-      return formatted;
-    } catch (error) {
-      console.error(`❌ Error fetching snapshot ${snapshotId}:`, error);
+        /*
+         * El endpoint puede devolver:
+         *
+         * { data: {...} }
+         *
+         * o directamente:
+         *
+         * {...}
+         *
+         * o incluso:
+         *
+         * { data: [{...}] }
+         */
+        let raw = responseData?.data ?? responseData;
 
-      setHistoryPrices([]);
+        if (Array.isArray(raw)) {
+          raw = raw[0];
+        }
 
-      return [];
-    } finally {
-      setHistoryLoading(false);
-    }
-  };
+        const prices = raw?.prices;
+
+        if (!prices || typeof prices !== "object") {
+          console.warn("⚠️ El snapshot no contiene prices:", snapshotId, raw);
+
+          setHistoryPrices([]);
+          return [];
+        }
+
+        const formatted = Object.values(prices)
+          .map((item) => {
+            const normalized = normalizeCurrency(item);
+
+            return {
+              ...normalized,
+              spread: calcSpread(normalized.sellPrice, normalized.buyPrice),
+            };
+          })
+          .sort(
+            (a, b) => fiatOrder.indexOf(a.fiat) - fiatOrder.indexOf(b.fiat),
+          );
+
+        setHistoryPrices(formatted);
+
+        return formatted;
+      } catch (error) {
+        console.error(`❌ Error fetching snapshot ${snapshotId}:`, error);
+
+        setHistoryPrices([]);
+
+        return [];
+      } finally {
+        setHistoryLoading(false);
+      }
+    },
+    [BaseUrl],
+  );
 
   // ============================================================
   // 📅 OBTENER HISTORIAL POR FECHA
   // ============================================================
 
-  const fetchHistoryByDate = async (date) => {
-    if (!date) {
-      setSnapshots([]);
-      return [];
-    }
-
-    try {
-      const response = await axios.get(`${BaseUrl}/history/date/${date}`, {
-        headers: {
-          "Cache-Control": "no-cache",
-        },
-      });
-
-      const rawData = response.data.data || response.data;
-
-      if (!Array.isArray(rawData)) {
+  const fetchHistoryByDate = useCallback(
+    async (date) => {
+      if (!date) {
         setSnapshots([]);
         return [];
       }
 
-      const formattedSnapshots = rawData.map((snapshot) => ({
-        id: snapshot.id,
-        snapshotId: snapshot.snapshotId,
-        createdAt: snapshot.createdAt,
-      }));
+      try {
+        const response = await axios.get(`${BaseUrl}/history/date/${date}`, {
+          headers: {
+            "Cache-Control": "no-cache",
+          },
+        });
 
-      setSnapshots(formattedSnapshots);
+        const rawData = response.data.data || response.data;
 
-      return formattedSnapshots;
-    } catch (error) {
-      console.error(`❌ Error fetching history for ${date}:`, error);
+        if (!Array.isArray(rawData)) {
+          setSnapshots([]);
+          return [];
+        }
 
-      setSnapshots([]);
+        const formattedSnapshots = rawData.map((snapshot) => ({
+          id: snapshot.id,
+          snapshotId: snapshot.snapshotId,
+          createdAt: snapshot.createdAt,
+        }));
 
-      return [];
-    }
-  };
+        setSnapshots(formattedSnapshots);
+
+        return formattedSnapshots;
+      } catch (error) {
+        console.error(`❌ Error fetching history for ${date}:`, error);
+
+        setSnapshots([]);
+
+        return [];
+      }
+    },
+    [BaseUrl],
+  );
 
   // ============================================================
   // 🚀 AL MONTAR
   // ============================================================
 
+  const initialFetchDoneRef = useRef(false);
+
   useEffect(() => {
+    if (initialFetchDoneRef.current) return;
+    initialFetchDoneRef.current = true;
+
     fetchFromDB();
-  }, []);
+  }, [fetchFromDB]);
 
   // ============================================================
   // 🔁 REFETCH COMPLETO
   // ============================================================
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -376,54 +393,14 @@ export const CurrencyProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
-
-  // ============================================================
-  // 📱 MEDIA QUERY HELPER
-  // ============================================================
-
-  const useMediaQuery = (query) => {
-    const [matches, setMatches] = useState(
-      () => window.matchMedia(query).matches,
-    );
-
-    useEffect(() => {
-      const media = window.matchMedia(query);
-
-      const listener = () => setMatches(media.matches);
-
-      media.addEventListener("change", listener);
-
-      return () => media.removeEventListener("change", listener);
-    }, [query]);
-
-    return matches;
-  };
+  }, [updateFromApi, fetchFromDB]);
 
   // ============================================================
   // 🔐 LOGIN
   // ============================================================
 
-  const login = ({
-    token,
-    id,
-    role,
-    firstName,
-    lastName,
-    photo,
-    companyName,
-    email,
-  }) => {
-    localStorage.setItem("jwt", token);
-    localStorage.setItem("id", id);
-    localStorage.setItem("role", role);
-    localStorage.setItem("firstName", firstName);
-    localStorage.setItem("lastName", lastName);
-    localStorage.setItem("photo", photo);
-    localStorage.setItem("companyName", companyName || "");
-    localStorage.setItem("email", email || "");
-
-    setAuth({
+  const login = useCallback(
+    ({
       token,
       id,
       role,
@@ -432,14 +409,35 @@ export const CurrencyProvider = ({ children }) => {
       photo,
       companyName,
       email,
-    });
-  };
+    }) => {
+      localStorage.setItem("jwt", token);
+      localStorage.setItem("id", id);
+      localStorage.setItem("role", role);
+      localStorage.setItem("firstName", firstName);
+      localStorage.setItem("lastName", lastName);
+      localStorage.setItem("photo", photo);
+      localStorage.setItem("companyName", companyName || "");
+      localStorage.setItem("email", email || "");
+
+      setAuth({
+        token,
+        id,
+        role,
+        firstName,
+        lastName,
+        photo,
+        companyName,
+        email,
+      });
+    },
+    [],
+  );
 
   // ============================================================
   // 🔐 LOGOUT
   // ============================================================
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("jwt");
     localStorage.removeItem("id");
     localStorage.removeItem("role");
@@ -450,86 +448,104 @@ export const CurrencyProvider = ({ children }) => {
     localStorage.removeItem("email");
 
     setAuth(null);
-  };
+  }, []);
 
   // ============================================================
   // ✏️ ACTUALIZAR USUARIO
   // ============================================================
 
-  const updateUser = async (id, updatedData) => {
-    try {
-      const response = await axios.patch(
-        `${BaseUrl}/api/users/${id}`,
-        updatedData,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${auth?.token}`,
+  const updateUser = useCallback(
+    async (id, updatedData) => {
+      try {
+        const response = await axios.patch(
+          `${BaseUrl}/api/users/${id}`,
+          updatedData,
+          {
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${auth?.token}`,
+            },
           },
-        },
-      );
+        );
 
-      const data = response.data;
+        const data = response.data;
 
-      localStorage.setItem("firstName", data.first_name);
-      localStorage.setItem("lastName", data.last_name);
-      localStorage.setItem("photo", data.photo);
-      localStorage.setItem("companyName", data.company_name || "");
-      localStorage.setItem("role", data.role);
-      localStorage.setItem("email", data.email);
-      localStorage.setItem("id", data.id);
+        localStorage.setItem("firstName", data.first_name);
+        localStorage.setItem("lastName", data.last_name);
+        localStorage.setItem("photo", data.photo);
+        localStorage.setItem("companyName", data.company_name || "");
+        localStorage.setItem("role", data.role);
+        localStorage.setItem("email", data.email);
+        localStorage.setItem("id", data.id);
 
-      setAuth({
-        token: auth.token,
-        id: data.id,
-        role: data.role,
-        firstName: data.first_name,
-        lastName: data.last_name,
-        photo: data.photo,
-        companyName: data.company_name || "",
-        email: data.email,
-      });
+        setAuth({
+          token: auth.token,
+          id: data.id,
+          role: data.role,
+          firstName: data.first_name,
+          lastName: data.last_name,
+          photo: data.photo,
+          companyName: data.company_name || "",
+          email: data.email,
+        });
 
-      return data;
-    } catch (error) {
-      console.error("❌ Error actualizando usuario:", error);
+        return data;
+      } catch (error) {
+        console.error("❌ Error actualizando usuario:", error);
 
-      throw error;
-    }
-  };
+        throw error;
+      }
+    },
+    [BaseUrl, auth],
+  );
 
   // ============================================================
   // 🌎 CONTEXT
   // ============================================================
 
+  const value = useMemo(
+    () => ({
+      // Precios actuales
+      currencies,
+      loading,
+      fetchData,
+      updateOneFiatApi,
+
+      // Historial
+      snapshots,
+      historyPrices,
+      historyLoading,
+      fetchSnapshots,
+      fetchHistorySnapshot,
+      fetchHistoryByDate,
+      setHistoryPrices,
+
+      // Auth
+      auth,
+      login,
+      logout,
+      updateUser,
+    }),
+    [
+      currencies,
+      loading,
+      fetchData,
+      updateOneFiatApi,
+      snapshots,
+      historyPrices,
+      historyLoading,
+      fetchSnapshots,
+      fetchHistorySnapshot,
+      fetchHistoryByDate,
+      auth,
+      login,
+      logout,
+      updateUser,
+    ],
+  );
+
   return (
-    <CurrencyContext.Provider
-      value={{
-        // Precios actuales
-        currencies,
-        loading,
-        fetchData,
-        updateOneFiatApi,
-
-        // Historial
-        snapshots,
-        historyPrices,
-        historyLoading,
-        fetchSnapshots,
-        fetchHistorySnapshot,
-        fetchHistoryByDate,
-        setHistoryPrices,
-
-        // Utilidades
-        useMediaQuery,
-
-        // Auth
-        auth,
-        login,
-        logout,
-        updateUser,
-      }}
-    >
+    <CurrencyContext.Provider value={value}>
       {children}
     </CurrencyContext.Provider>
   );
