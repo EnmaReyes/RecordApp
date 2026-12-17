@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HiHome } from "react-icons/hi2";
 import { BsCurrencyExchange } from "react-icons/bs";
 import { PiCurrencyDollarSimpleFill } from "react-icons/pi";
@@ -31,12 +31,18 @@ export default function MobileNavbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Mantiene el ícono activo sincronizado con la ruta actual
+  useEffect(() => {
+    setActiveIndex(location.pathname === "/calculator" ? 3 : 0);
+  }, [location.pathname]);
+
   const goToSection = (id) => {
+    // La calculadora es una ruta propia: navegación directa, sin setTimeout
     if (id === "calculator") {
-      setTimeout(() => {
-        navigate("calculator");
-      }, 100);
+      navigate("/calculator");
+      return;
     }
+
     if (location.pathname !== "/") {
       navigate("/", { state: { scrollTo: id } });
     } else {

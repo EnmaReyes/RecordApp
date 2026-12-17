@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useCurrencies } from "../../context/CurrencyProvider.jsx";
+import { useCurrencies } from "../../context/useCurrencies.js";
 import { toast } from "react-toastify";
 
 const EditUserModal = ({ user, onClose }) => {
@@ -31,7 +31,7 @@ const EditUserModal = ({ user, onClose }) => {
         closeOnClick: true,
         pauseOnHover: true,
       });
-    } catch (err) {
+    } catch {
       setError("❌ Error al guardar cambios. Intenta nuevamente.");
       toast.error("Error al actualizar perfil. Intenta nuevamente.", {
         position: "top-center",

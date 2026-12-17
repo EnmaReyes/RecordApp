@@ -4,7 +4,7 @@ import {
   calculateCOPtoFiat,
   formatRate,
 } from "../../utils/exchangeRates.js";
-import { useCurrencies } from "../../context/CurrencyProvider.jsx";
+import { useCurrencies } from "../../context/useCurrencies.js";
 import Marginrates from "../Marginrates.jsx";
 import CurrencySelector from "../../utils/CurrencySelector.jsx";
 import { CopyCalculatorButton } from "../CopyRatesButton.jsx";
