@@ -1,8 +1,8 @@
 import React from "react";
-import "../App.css";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import LogoLogin from "./GoogleLogin/LogoLogin.jsx";
 import { useCurrencies } from "../context/useCurrencies.js";
+import { scrollToSection } from "../utils/scroll.js";
 
 export default function Header() {
   const navigate = useNavigate();
@@ -12,7 +12,7 @@ export default function Header() {
     if (location.pathname !== "/") {
       navigate("/", { state: { scrollTo: id } });
     } else {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      scrollToSection(id);
     }
   };
 
@@ -20,7 +20,7 @@ export default function Header() {
     <header className="bg-dark/45 shadow-sm w-full z-10">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <div className="flex items-center gap-3 logo">
-          <Link to="/" className="logo">
+          <Link to="/" className="logo" aria-label="Ir al inicio">
             <div className="w-10 h-10 rounded-lg bg-aqua-gradient flex items-center justify-center text-dark font-bold text-lg shadow-lg shadow-cyan-500/30 spin-logo">
               {!auth ? "R" : auth?.companyName?.[0]?.toUpperCase() || "R"}
             </div>
@@ -32,7 +32,10 @@ export default function Header() {
             <p className="text-xs text-slate-500">Cambios de divisas</p>
           </div>
         </div>
-        <nav className="hidden md:flex justify-end gap-4 items-center">
+        <nav
+          className="hidden md:flex justify-end gap-4 items-center"
+          aria-label="Navegación principal"
+        >
           <button
             className="text-white hover:text-primary textanimate"
             onClick={() => goToSection("inicio")}
@@ -53,7 +56,7 @@ export default function Header() {
           </button>
           <button
             className="text-white hover:text-primary textanimate"
-            onClick={() => navigate("calculator")}
+            onClick={() => navigate("/calculator")}
           >
             Calculador
           </button>

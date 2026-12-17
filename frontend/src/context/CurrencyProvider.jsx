@@ -5,9 +5,11 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import axios from "axios";
 import { calcSpread } from "../utils/calcs.js";
+import { clearAuthStorage } from "../utils/authStorage.js";
+import { FIAT_ORDER } from "../constants/fiats.js";
 import { CurrencyContext } from "./useCurrencies.js";
+import { http } from "../services/http.js";
 
 const normalizeCurrency = (item) => ({
   id: item.id,
@@ -39,22 +41,6 @@ const normalizeCurrency = (item) => ({
 
   updatedAt: item.updatedAt ?? item.updated_at,
 });
-
-// Orden de presentación de las monedas
-const fiatOrder = [
-  "VES",
-  "COP",
-  "MXN",
-  "PEN",
-  "CLP",
-  "ARS",
-  "EUR",
-  "BRL",
-  "UYU",
-  "USD",
-  "PAN",
-  "ECU",
-];
 
 export const CurrencyProvider = ({ children }) => {
   // ============================================================
@@ -115,7 +101,7 @@ export const CurrencyProvider = ({ children }) => {
 
   const updateFromApi = useCallback(async () => {
     try {
-      await axios.get(apiUrl, {
+      await http.get(apiUrl, {
         headers: {
           "Cache-Control": "no-cache",
         },
@@ -132,13 +118,13 @@ export const CurrencyProvider = ({ children }) => {
   const updateOneFiatApi = useCallback(
     async (fiat) => {
       try {
-        await axios.get(`${apiUrl}/${fiat}`, {
+        await http.get(`${apiUrl}/${fiat}`, {
           headers: {
             "Cache-Control": "no-cache",
           },
         });
 
-        const response = await axios.get(`${urlDB}/${fiat}`);
+        const response = await http.get(`${urlDB}/${fiat}`);
 
         const raw = response.data.data || response.data;
 
@@ -153,7 +139,7 @@ export const CurrencyProvider = ({ children }) => {
           prev
             .map((c) => (c.fiat === fiat ? updated : c))
             .sort(
-              (a, b) => fiatOrder.indexOf(a.fiat) - fiatOrder.indexOf(b.fiat),
+              (a, b) => FIAT_ORDER.indexOf(a.fiat) - FIAT_ORDER.indexOf(b.fiat),
             ),
         );
       } catch (error) {
@@ -169,7 +155,7 @@ export const CurrencyProvider = ({ children }) => {
 
   const fetchFromDB = useCallback(async () => {
     try {
-      const response = await axios.get(urlDB, {
+      const response = await http.get(urlDB, {
         headers: {
           "Cache-Control": "no-cache",
         },
@@ -186,7 +172,7 @@ export const CurrencyProvider = ({ children }) => {
             spread: calcSpread(normalized.sellPrice, normalized.buyPrice),
           };
         })
-        .sort((a, b) => fiatOrder.indexOf(a.fiat) - fiatOrder.indexOf(b.fiat));
+        .sort((a, b) => FIAT_ORDER.indexOf(a.fiat) - FIAT_ORDER.indexOf(b.fiat));
 
       setCurrencies(formatted);
     } catch (error) {
@@ -200,7 +186,7 @@ export const CurrencyProvider = ({ children }) => {
 
   const fetchSnapshots = useCallback(async () => {
     try {
-      const response = await axios.get(`${BaseUrl}/history`, {
+      const response = await http.get(`${BaseUrl}/history`, {
         headers: {
           "Cache-Control": "no-cache",
         },
@@ -254,7 +240,7 @@ export const CurrencyProvider = ({ children }) => {
       setHistoryLoading(true);
 
       try {
-        const response = await axios.get(
+        const response = await http.get(
           `${BaseUrl}/history/snapshot/${snapshotId}`,
           {
             headers: {
@@ -303,7 +289,7 @@ export const CurrencyProvider = ({ children }) => {
             };
           })
           .sort(
-            (a, b) => fiatOrder.indexOf(a.fiat) - fiatOrder.indexOf(b.fiat),
+            (a, b) => FIAT_ORDER.indexOf(a.fiat) - FIAT_ORDER.indexOf(b.fiat),
           );
 
         setHistoryPrices(formatted);
@@ -334,7 +320,7 @@ export const CurrencyProvider = ({ children }) => {
       }
 
       try {
-        const response = await axios.get(`${BaseUrl}/history/date/${date}`, {
+        const response = await http.get(`${BaseUrl}/history/date/${date}`, {
           headers: {
             "Cache-Control": "no-cache",
           },
@@ -379,6 +365,16 @@ export const CurrencyProvider = ({ children }) => {
 
     fetchFromDB();
   }, [fetchFromDB]);
+
+  // Si el cliente HTTP detecta un 401, limpia también el estado de React
+  useEffect(() => {
+    const handleUnauthorized = () => setAuth(null);
+
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+
+    return () =>
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
+  }, []);
 
   // ============================================================
   // 🔁 REFETCH COMPLETO
@@ -438,14 +434,7 @@ export const CurrencyProvider = ({ children }) => {
   // ============================================================
 
   const logout = useCallback(() => {
-    localStorage.removeItem("jwt");
-    localStorage.removeItem("id");
-    localStorage.removeItem("role");
-    localStorage.removeItem("firstName");
-    localStorage.removeItem("lastName");
-    localStorage.removeItem("photo");
-    localStorage.removeItem("companyName");
-    localStorage.removeItem("email");
+    clearAuthStorage();
 
     setAuth(null);
   }, []);
@@ -457,7 +446,7 @@ export const CurrencyProvider = ({ children }) => {
   const updateUser = useCallback(
     async (id, updatedData) => {
       try {
-        const response = await axios.patch(
+        const response = await http.patch(
           `${BaseUrl}/api/users/${id}`,
           updatedData,
           {

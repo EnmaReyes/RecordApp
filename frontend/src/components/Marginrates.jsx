@@ -20,11 +20,15 @@ const Marginrates = ({ margin, onChangeMargin }) => {
           step="0.5"
           value={margin}
           onChange={(e) => onChangeMargin(+e.target.value)}
+          aria-label="Margen de beneficio"
+          aria-valuetext={`${margin.toFixed(1)} %`}
           className="w-full accent-cyan-400 cursor-pointer"
         />
       ) : (
         <div className="flex items-center justify-center gap-3">
           <button
+            type="button"
+            aria-label="Disminuir margen"
             className="px-3 py-1 bg-primary/30 rounded text-white button"
             onClick={() => onChangeMargin((v) => Math.max(0, v - 0.5))}
           >
@@ -32,6 +36,8 @@ const Marginrates = ({ margin, onChangeMargin }) => {
           </button>
 
           <button
+            type="button"
+            aria-label="Aumentar margen"
             className="px-3 py-1 bg-primary/30 rounded text-white button"
             onClick={() => onChangeMargin((v) => Math.min(20, v + 0.5))}
           >

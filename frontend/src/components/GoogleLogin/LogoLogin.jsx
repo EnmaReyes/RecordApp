@@ -25,7 +25,7 @@ const LogoLogin = () => {
                 if (isMobile) handleOpen();
               }}
               src={auth?.photo}
-              alt={auth?.firstName?.charAt(0)?.toUpperCase() || "R"}
+              alt={`Foto de perfil de ${auth?.firstName || "usuario"}`}
               className="w-12 h-12 rounded-full"
             />
           ) : (
@@ -35,11 +35,14 @@ const LogoLogin = () => {
           )}
           <div>
             <button
+              type="button"
+              aria-label={open ? "Cerrar menú de usuario" : "Abrir menú de usuario"}
+              aria-expanded={open}
               className="bg-neutral-800/25 shadow-lg shadow-black/20 px-2 py-1 rounded text-sm"
               onClick={handleOpen}
             >
               <div className="hidden md:block">
-                <RiArrowDownWideFill />
+                <RiArrowDownWideFill aria-hidden="true" />
               </div>
             </button>
           </div>
@@ -66,7 +69,7 @@ const LogoLogin = () => {
           {auth?.photo ? (
             <img
               src={auth?.photo}
-              alt={auth?.firstName?.charAt(0)?.toUpperCase() || "R"}
+              alt={`Foto de perfil de ${auth?.firstName || "usuario"}`}
               className="w-12 h-12 rounded-full ring-2 ring-white/20"
             />
           ) : (

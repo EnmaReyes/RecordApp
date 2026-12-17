@@ -43,6 +43,7 @@ export default function WhatsAppButton({ rates }) {
         aria-label="Contactar por Whatsapp"
       >
         <svg
+          aria-hidden="true"
           className="w-5 h-5"
           viewBox="0 0 32 32"
           fill="currentColor"
