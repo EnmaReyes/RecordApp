@@ -64,7 +64,9 @@ const CopyRatesButton = ({ baseFiat, mode, allPairs, calculatedRates }) => {
   return (
     <button
       ref={btnRef}
+      type="button"
       onClick={handleCopy}
+      aria-label={`Copiar tasas ${mode === "para" ? "para" : "desde"} ${baseFiat}`}
       className="
         px-4 py-2 rounded-lg font-semibold text-white 
         bg-[#00aaff]
@@ -72,7 +74,7 @@ const CopyRatesButton = ({ baseFiat, mode, allPairs, calculatedRates }) => {
         hover:shadow-[0_0_15px_#00aaff]
       "
     >
-      <IoCopy />
+      <IoCopy aria-hidden="true" />
     </button>
   );
 };
@@ -95,14 +97,16 @@ const CopyRateButton = ({ from, to, rateValue }) => {
 
   return (
     <button
+      type="button"
       onClick={handleCopy}
+      aria-label={`Copiar tasa de ${from} a ${to}`}
       className="px-4 py-2 rounded-lg font-semibold text-white 
         bg-[#00aaff]
         transition-all duration-300
         hover:shadow-[0_0_15px_#00aaff]
       "
     >
-      <IoCopy />
+      <IoCopy aria-hidden="true" />
     </button>
   );
 };
@@ -145,7 +149,9 @@ Tasa en: *${formatRate(rate)}*`;
   return (
     <button
       ref={btnRef}
+      type="button"
       onClick={handleCopy}
+      aria-label="Copiar conversión"
       className={`text-xs font-semibold px-3 py-2 rounded-lg transition transform hover:scale-105 bg-cyan-500/60 text-white hover:bg-cyan-500`}
     >
       Copiar

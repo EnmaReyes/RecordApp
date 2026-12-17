@@ -44,15 +44,26 @@ const EditUserModal = ({ user, onClose }) => {
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 ">
-      <div className="bg-home-gradient shadow-lg shadow-black/40 rounded-lg w-[400px] p-6 relative">
-        <h2 className="text-xl font-semibold mb-4 text-center">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-user-title"
+        className="bg-home-gradient shadow-lg shadow-black/40 rounded-lg w-[400px] p-6 relative"
+      >
+        <h2
+          id="edit-user-title"
+          className="text-xl font-semibold mb-4 text-center"
+        >
           Editar Perfil
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium">Nombre</label>
+            <label htmlFor="edit-user-first-name" className="block text-sm font-medium">
+              Nombre
+            </label>
             <input
+              id="edit-user-first-name"
               type="text"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
@@ -61,8 +72,11 @@ const EditUserModal = ({ user, onClose }) => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium">Apellido</label>
+            <label htmlFor="edit-user-last-name" className="block text-sm font-medium">
+              Apellido
+            </label>
             <input
+              id="edit-user-last-name"
               type="text"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
@@ -71,8 +85,11 @@ const EditUserModal = ({ user, onClose }) => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium">Foto (URL)</label>
+            <label htmlFor="edit-user-photo" className="block text-sm font-medium">
+              Foto (URL)
+            </label>
             <input
+              id="edit-user-photo"
               type="text"
               value={photo}
               onChange={(e) => setPhoto(e.target.value)}
@@ -82,8 +99,11 @@ const EditUserModal = ({ user, onClose }) => {
 
           {user.role === "admin" && (
             <div>
-              <label className="block text-sm font-medium">Empresa</label>
+              <label htmlFor="edit-user-company" className="block text-sm font-medium">
+                Empresa
+              </label>
               <input
+                id="edit-user-company"
                 type="text"
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}

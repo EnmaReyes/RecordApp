@@ -16,36 +16,6 @@ const ExchangeBox = () => {
   const [modes, setModes] = useState({});
   const [visibleFiat, setVisibleFiat] = useState(null);
 
-  const fiatFlags = {
-    USD: "US",
-    EUR: "EU",
-    CLP: "CL",
-    COP: "CO",
-    ARS: "AR",
-    VES: "VE",
-    MXN: "MX",
-    UYU: "UY",
-    BRL: "BR",
-    PEN: "PE",
-    PAN: "PA",
-    ECU: "EC",
-  };
-
-  const fiatNames = {
-    USD: "US Dollar",
-    EUR: "Euro",
-    CLP: "Pesos chilenos",
-    COP: "Pesos colombianos",
-    ARS: "Pesos argentinos",
-    VES: "Bolívares venezolanos",
-    MXN: "Pesos mexicanos",
-    UYU: "Pesos uruguayos",
-    BRL: "Reales brasileños",
-    PEN: "Soles peruanos",
-    PAN: "Panama USD",
-    ECU: "Ecuador USD",
-  };
-
   const handleRateCalculated = useCallback(({ from, to, rate }) => {
     setCalculatedRates((prev) => {
       const existing = prev.find((r) => r.from === from && r.to === to);
@@ -90,22 +60,40 @@ const ExchangeBox = () => {
     return map;
   }, [calculatedRates]);
 
-  if (loading || currencies.length === 0)
-    return <p className="text-center text-white">Loading...</p>;
-  const allPairs = [];
-  for (const dataFrom of currencies) {
-    for (const dataTo of currencies) {
-      if (dataFrom.fiat === dataTo.fiat) continue;
-      allPairs.push({
-        from: dataFrom.fiat,
-        to: dataTo.fiat,
-        buyPrice: dataFrom.buyPrice,
-        sellPrice: dataFrom.sellPrice,
-        baseBuy: dataTo.buyPrice,
-        baseSell: dataTo.sellPrice,
-      });
+  const allPairs = useMemo(() => {
+    const pairs = [];
+    for (const dataFrom of currencies) {
+      for (const dataTo of currencies) {
+        if (dataFrom.fiat === dataTo.fiat) continue;
+        pairs.push({
+          from: dataFrom.fiat,
+          to: dataTo.fiat,
+          buyPrice: dataFrom.buyPrice,
+          baseBuy: dataTo.buyPrice,
+          baseSell: dataTo.sellPrice,
+        });
+      }
     }
-  }
+    return pairs;
+  }, [currencies]);
+
+  if (loading || currencies.length === 0)
+    return (
+      <div
+        id="tasas"
+        className="flex min-h-[60vh] w-full items-center justify-center"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="text-center text-white/70">
+          <div
+            className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent"
+            aria-hidden="true"
+          />
+          <p className="text-sm">Cargando tasas...</p>
+        </div>
+      </div>
+    );
 
   const handleToggleVisible = (fiat) => {
     setVisibleFiat((prev) => (prev === fiat ? null : fiat));
@@ -126,26 +114,33 @@ const ExchangeBox = () => {
                 mode={modes[baseFiat.fiat] || ""}
                 setMode={(newMode) => handleModeChange(baseFiat.fiat, newMode)}
                 baseFiat={baseFiat}
-                fiatFlags={fiatFlags}
-                fiatNames={fiatNames}
               />
-              <div
+              <button
+                type="button"
+                onClick={() => handleToggleVisible(baseFiat.fiat)}
+                aria-label={
+                  visibleFiat === baseFiat.fiat
+                    ? `Ocultar tasas de ${baseFiat.fiat}`
+                    : `Mostrar tasas de ${baseFiat.fiat}`
+                }
+                aria-expanded={visibleFiat === baseFiat.fiat}
+                aria-controls={`tasas-grid-${baseFiat.fiat}`}
                 className="text-3xl cursor-pointer flex items-center justify-center 
              transition-transform duration-200 hover:scale-110 
-             text-cyan-400 hover:text-cyan-300"
+             text-cyan-400 hover:text-cyan-300 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 {visibleFiat === baseFiat.fiat ? (
                   <IoIosArrowDropupCircle
-                    onClick={() => handleToggleVisible(baseFiat.fiat)}
                     className="drop-shadow-md"
+                    aria-hidden="true"
                   />
                 ) : (
                   <IoIosArrowDropdownCircle
-                    onClick={() => handleToggleVisible(baseFiat.fiat)}
                     className="drop-shadow-md"
+                    aria-hidden="true"
                   />
                 )}
-              </div>
+              </button>
             </div>
             {visibleFiat === baseFiat.fiat && (
               <div className="md:absolute md:right-60 mt-2 md:mt-0">
@@ -161,7 +156,10 @@ const ExchangeBox = () => {
 
           {/* 🧩 GRID DE CARDS */}
           {visibleFiat === baseFiat.fiat && (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 justify-items-center">
+            <div
+              id={`tasas-grid-${baseFiat.fiat}`}
+              className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 justify-items-center"
+            >
               {allPairs
                 .filter((pair) =>
                   (modes[baseFiat.fiat] || "") === "para"
@@ -174,7 +172,6 @@ const ExchangeBox = () => {
                     from={pair.from}
                     to={pair.to}
                     buyPrice={pair.buyPrice}
-                    sellPrice={pair.sellPrice}
                     baseBuy={pair.baseBuy}
                     baseSell={pair.baseSell}
                     initialMargin={pair.from === "BRL" ? 7 : 9}

@@ -1,13 +1,43 @@
 {
-  "name": "recordapp",
-  "short_name": "record",
+  "name": "RECORD - Cambios de divisas",
+  "short_name": "RECORD",
+  "description": "Tipos de cambio de divisas en tiempo real y calculadora con márgenes personalizables.",
+  "lang": "es",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0A0F1E",
+  "theme_color": "#07C7E0",
+  "categories": ["finance", "utilities", "business"],
   "icons": [
     {
-      "src": "RecordLogo.jpg",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/jpg"
+      "src": "/icons/icon-192x192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512x512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ],
-  "start_url": ".",
-  "display": "standalone"
+  "shortcuts": [
+    {
+      "name": "Calculadora",
+      "short_name": "Calcular",
+      "url": "/calculator",
+      "description": "Abre el calculador de tasas con márgenes.",
+      "icons": [{ "src": "/icons/icon-192x192.svg", "sizes": "192x192" }]
+    }
+  ]
 }

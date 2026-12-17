@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useCurrencies } from "../../context/useCurrencies";
 import { useIdleRedirect } from "../../hooks/useIdleRedirect";
 import { toast } from "react-toastify";
+import { scrollToElement } from "../../utils/scroll.js";
 
 export const ExchangeCalculator = () => {
   const { state } = useLocation();
@@ -42,9 +43,7 @@ export const ExchangeCalculator = () => {
 
   useEffect(() => {
     const section = document.getElementById("calculator");
-    if (section) {
-      section.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    scrollToElement(section, { block: "start" });
   }, []);
 
   // Skeleton mientras cargan las monedas (evita pantalla en blanco)

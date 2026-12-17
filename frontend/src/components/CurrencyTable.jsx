@@ -1,38 +1,8 @@
 import React from "react";
 import { useCurrencies } from "../context/useCurrencies";
 import ReactCountryFlag from "react-country-flag";
-import "../index.css";
 import PriceFilters from "./PriceFilters";
-
-const FIAT_NAMES = {
-  USD: "Zelle Dollar",
-  EUR: "Euro",
-  CLP: "Pesos chilenos",
-  COP: "Pesos colombianos",
-  ARS: "Pesos argentinos",
-  VES: "Bolívares venezolanos",
-  MXN: "Pesos mexicanos",
-  UYU: "Pesos uruguayos",
-  BRL: "Reales brasileños",
-  PEN: "Soles peruanos",
-  PAN: "Panama USD",
-  ECU: "Ecuador USD",
-};
-
-const FIAT_FLAGS = {
-  USD: "US",
-  EUR: "EU",
-  CLP: "CL",
-  COP: "CO",
-  ARS: "AR",
-  VES: "VE",
-  MXN: "MX",
-  UYU: "UY",
-  BRL: "BR",
-  PEN: "PE",
-  PAN: "PA",
-  ECU: "EC",
-};
+import { FIAT_FLAGS, FIAT_NAMES } from "../constants/fiats.js";
 
 /* ============================================================
    FORMATEAR NÚMEROS
@@ -313,8 +283,9 @@ const CurrencyTable = ({ onRefreshOneFiat }) => {
           text-white
         "
       >
-        <div className="text-center">
+        <div className="text-center" role="status" aria-live="polite">
           <div
+            aria-hidden="true"
             className="
               w-8
               h-8

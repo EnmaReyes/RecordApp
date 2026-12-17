@@ -1,31 +1,35 @@
 import React, { useEffect, useState } from "react";
 import ReactCountryFlag from "react-country-flag";
+import { FIAT_FLAGS, FIAT_NAMES } from "../constants/fiats.js";
+
+const STICKY_POINT = 1500;
 
 const Filter = () => {
-  const fiatFlags = {
-    VES: "VE",
-    COP: "CO",
-    CLP: "CL",
-    MXN: "MX",
-    PEN: "PE",
-    ARS: "AR",
-    USD: "US",
-    UYU: "UY",
-    BRL: "BR",
-    EUR: "EU",
-    PAN: "PA",
-    ECU: "EC",
-  };
-
   const [isSticky, setIsSticky] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => {
-      const stickyPoint = 1500;
-      setIsSticky(window.scrollY > stickyPoint);
+    let frameId = null;
+
+    const update = () => {
+      frameId = null;
+      setIsSticky(window.scrollY > STICKY_POINT);
     };
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
+
+    const onScroll = () => {
+      // Evita múltiples lecturas de scrollY por frame
+      if (frameId !== null) return;
+      frameId = window.requestAnimationFrame(update);
+    };
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+    };
   }, []);
 
   return (
@@ -57,16 +61,19 @@ const Filter = () => {
       `}
       style={{ zIndex: 999 }}
     >
-      {Object.entries(fiatFlags).map(([fiat, countryCode]) => (
+      {Object.entries(FIAT_FLAGS).map(([fiat, countryCode]) => (
         <a
           key={fiat}
           href={`#${fiat}`}
+          aria-label={`Ver cotizaciones de ${FIAT_NAMES?.[fiat] ?? fiat}`}
+          title={FIAT_NAMES?.[fiat] ?? fiat}
           className="cursor-pointer transition-transform duration-300 textanimate"
         >
           <ReactCountryFlag
             countryCode={countryCode}
             svg
             className="text-4xl"
+            aria-hidden="true"
           />
         </a>
       ))}
