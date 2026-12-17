@@ -130,7 +130,10 @@ export const Calculator = ({ from, to }) => {
       <div className="rounded-2xl bg-gradient-to-br from-slate-900/80 via-blue-900/60 to-slate-900/80 backdrop-blur-xl border border-cyan-400/20 shadow-2xl text-white">
         {/* ===== TOP SECTION: FROM ===== */}
         <div className="p-4 md:p-8 border-b border-cyan-400/10 space-y-3">
-          <label className="text-xs font-semibold text-cyan-300 uppercase tracking-wide block">
+          <label
+            htmlFor="calculator-from-amount"
+            className="text-xs font-semibold text-cyan-300 uppercase tracking-wide block"
+          >
             Enviar
           </label>
 
@@ -146,9 +149,11 @@ export const Calculator = ({ from, to }) => {
 
             {/* Amount Input */}
             <input
+              id="calculator-from-amount"
               type="text"
               inputMode="numeric"
               placeholder="0"
+              aria-label={`Cantidad a enviar en ${fromFiat}`}
               value={fromAmount}
               onChange={(e) => handleFromChange(e.target.value)}
               className="flex-1 min-w-0 bg-transparent border-0 text-right text-cyan-300 placeholder-cyan-300/30 font-bold py-2 outline-none focus:text-cyan-100 text-xl sm:text-2xl md:text-3xl"
@@ -166,10 +171,17 @@ export const Calculator = ({ from, to }) => {
         {/* ===== MIDDLE SECTION: SWAP & RATE ===== */}
         <div className="px-4 sm:px-6 md:px-8 py-3 sm:py-4 flex items-center justify-between border-b border-cyan-400/10 gap-2">
           <button
+            type="button"
             onClick={handleSwap}
+            aria-label="Intercambiar monedas"
+            title="Intercambiar monedas"
             className="bg-gradient-to-r from-cyan-500/60 to-blue-500/60 hover:from-cyan-500 hover:to-blue-500 text-white p-2 rounded-full transition transform hover:scale-105 shadow-lg flex-shrink-0"
           >
-            <CgArrowsExchangeAltV size={20} className="sm:w-7 sm:h-7" />
+            <CgArrowsExchangeAltV
+              size={20}
+              className="sm:w-7 sm:h-7"
+              aria-hidden="true"
+            />
           </button>
 
           {rate && (
@@ -194,7 +206,10 @@ export const Calculator = ({ from, to }) => {
 
         {/* ===== BOTTOM SECTION: TO ===== */}
         <div className="p-4 sm:p-6 md:p-8 space-y-3">
-          <label className="text-xs font-semibold text-cyan-300 uppercase tracking-wide block">
+          <label
+            htmlFor="calculator-to-amount"
+            className="text-xs font-semibold text-cyan-300 uppercase tracking-wide block"
+          >
             Recibir
           </label>
           <div className="flex items-center gap-3">
@@ -209,9 +224,11 @@ export const Calculator = ({ from, to }) => {
 
             {/* Amount Output */}
             <input
+              id="calculator-to-amount"
               type="text"
               inputMode="numeric"
               placeholder="0"
+              aria-label={`Cantidad a recibir en ${toFiat}`}
               value={toAmount}
               onChange={(e) => handleToChange(e.target.value)}
               className="flex-1 min-w-0 bg-transparent border-0 text-right text-blue-300 placeholder-blue-300/30 font-bold py-2 outline-none focus:text-blue-100 text-xl sm:text-2xl md:text-3xl"

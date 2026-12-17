@@ -2,12 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Variables de marca */
-:root {
-  --brand-1: #0f766e;
-  --brand-2: #064e3b;
-}
-
 /* === Animación personalizada === */
 @layer utilities {
   @keyframes border-spin {
