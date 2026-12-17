@@ -1,5 +1,16 @@
 html {
   scroll-behavior: smooth;
+  background-color: #0a1635;
+}
+
+body {
+  background-color: #0a1635;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 .logo {

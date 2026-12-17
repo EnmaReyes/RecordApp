@@ -9,14 +9,13 @@ import { useEffect, useState } from 'react'
  */
 export default function PWAInstallButton() {
   const [deferredPrompt, setDeferredPrompt] = useState(null)
-  const [isInstalled, setIsInstalled] = useState(false)
+  const [isInstalled, setIsInstalled] = useState(
+    () => window.matchMedia?.('(display-mode: standalone)').matches ?? false
+  )
 
   useEffect(() => {
     // Ya instalada / modo standalone: no mostrar nada
-    if (window.matchMedia('(display-mode: standalone)').matches) {
-      setIsInstalled(true)
-      return
-    }
+    if (isInstalled) return
 
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault()
@@ -38,7 +37,7 @@ export default function PWAInstallButton() {
       )
       window.removeEventListener('appinstalled', handleAppInstalled)
     }
-  }, [])
+  }, [isInstalled])
 
   const installPWA = async () => {
     if (!deferredPrompt) return
