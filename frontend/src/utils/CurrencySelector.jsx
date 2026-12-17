@@ -2,30 +2,19 @@ import { Listbox, Transition } from "@headlessui/react";
 import { Fragment } from "react";
 import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import ReactCountryFlag from "react-country-flag";
+import { FIAT_FLAGS } from "../constants/fiats.js";
 
 const CurrencySelector = ({ value, onChange, currencies }) => {
-  const fiatFlags = {
-    VES: "VE",
-    COP: "CO",
-    CLP: "CL",
-    MXN: "MX",
-    PEN: "PE",
-    ARS: "AR",
-    USD: "US",
-    UYU: "UY",
-    BRL: "BR",
-    EUR: "EU",
-    PAN: "PA",
-    ECU: "EC",
-  };
-
   return (
     <Listbox value={value} onChange={onChange}>
       <div className="relative w-40">
-        <Listbox.Button className="relative w-full cursor-pointer rounded-lg bg-transparent py-2 pl-3 pr-10 text-left text-xl font-bold text-white  focus:outline-none focus:ring-2 focus:ring-cyan-400">
+        <Listbox.Button
+          aria-label={`Seleccionar moneda, actual: ${value}`}
+          className="relative w-full cursor-pointer rounded-lg bg-transparent py-2 pl-3 pr-10 text-left text-xl font-bold text-white  focus:outline-none focus:ring-2 focus:ring-cyan-400"
+        >
           <span className="truncate flex items-center gap-3">
             <ReactCountryFlag
-              countryCode={fiatFlags[value]}
+              countryCode={FIAT_FLAGS[value]}
               svg
               className="text-2xl"
             />
@@ -60,7 +49,7 @@ const CurrencySelector = ({ value, onChange, currencies }) => {
                       }`}
                     >
                       <ReactCountryFlag
-                        countryCode={fiatFlags[c.fiat]}
+                        countryCode={FIAT_FLAGS[c.fiat]}
                         svg
                         className="text-xl"
                       />

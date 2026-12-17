@@ -92,7 +92,15 @@ export default function ExchangeCard({
   return (
     <div className="bg-white/5 text-white p-5 rounded-2xl shadow-xl border border-slate-700 w-[260px] text-center">
       <div className="flex items-center justify-between text-sm text-blue-300 mb-2">
-        <IoCalculator size={30} cursor="pointer" onClick={handleGoCalculator} />
+        <button
+          type="button"
+          onClick={handleGoCalculator}
+          aria-label={`Abrir calculadora para ${from} a ${to}`}
+          title="Abrir en calculadora"
+          className="cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        >
+          <IoCalculator size={30} aria-hidden="true" />
+        </button>
         <div className="flex items-center gap-1">
           <span className="font-bold">{from}</span>
           <span>→</span>
@@ -107,6 +115,8 @@ export default function ExchangeCard({
 
         <div className="flex items-center justify-center gap-4 w-full max-w-[280px] mx-auto py-2">
           <button
+            type="button"
+            aria-label="Mostrar menos decimales"
             className="w-9 h-9 flex items-center justify-center bg-primary/30 rounded-lg text-white font-bold transition button"
             onClick={() => setCalculatedRate((prev) => Math.max(prev - 1, 1))}
             disabled={calculatedRate <= 1}
@@ -119,6 +129,8 @@ export default function ExchangeCard({
           </p>
 
           <button
+            type="button"
+            aria-label="Mostrar más decimales"
             className="w-9 h-9 flex items-center justify-center bg-primary/30 rounded-lg text-white font-bold transition button"
             onClick={() => setCalculatedRate((prev) => Math.min(prev + 1, 8))}
             disabled={calculatedRate >= 8}

@@ -5,25 +5,34 @@ import { PiCurrencyDollarSimpleFill } from "react-icons/pi";
 import { IoCalculator } from "react-icons/io5";
 import { useLocation, useNavigate } from "react-router-dom";
 import LogoLogin from "./GoogleLogin/LogoLogin";
+import { scrollToSection } from "../utils/scroll.js";
 
 const items = [
   {
     id: "inicio",
-    icon: <HiHome size={26} />,
+    icon: <HiHome size={26} aria-hidden="true" />,
     label: "Inicio",
+    ariaLabel: "Ir al inicio",
   },
   {
     id: "prices",
-    icon: <PiCurrencyDollarSimpleFill size={26} />,
+    icon: <PiCurrencyDollarSimpleFill size={26} aria-hidden="true" />,
     label: "Precios",
+    ariaLabel: "Ir a precios",
   },
 
   {
     id: "tasas",
-    icon: <BsCurrencyExchange size={26} />,
+    icon: <BsCurrencyExchange size={26} aria-hidden="true" />,
     label: "Tasas",
+    ariaLabel: "Ir a tasas",
   },
-  { id: "calculator", icon: <IoCalculator size={26} />, label: "Calc" },
+  {
+    id: "calculator",
+    icon: <IoCalculator size={26} aria-hidden="true" />,
+    label: "Calc",
+    ariaLabel: "Abrir calculadora",
+  },
 ];
 
 export default function MobileNavbar() {
@@ -46,18 +55,24 @@ export default function MobileNavbar() {
     if (location.pathname !== "/") {
       navigate("/", { state: { scrollTo: id } });
     } else {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      scrollToSection(id);
     }
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 w-full z-50">
+    <nav
+      className="fixed bottom-0 left-0 w-full z-50"
+      aria-label="Navegación principal móvil"
+    >
       <div className="relative flex h-16 items-center justify-between bg-white shadow-lg border-t px-5">
         {/* Bloque izquierdo */}
         <div className="flex gap-12">
           {items.slice(0, 2).map((item, index) => (
             <button
               key={item.id}
+              type="button"
+              aria-label={item.ariaLabel}
+              aria-current={activeIndex === index ? "page" : undefined}
               onClick={() => {
                 setActiveIndex(index);
                 goToSection(item.id);
@@ -87,6 +102,9 @@ export default function MobileNavbar() {
           {items.slice(2).map((item, index) => (
             <button
               key={item.id}
+              type="button"
+              aria-label={item.ariaLabel}
+              aria-current={activeIndex === index + 2 ? "page" : undefined}
               onClick={() => {
                 setActiveIndex(index + 2); // offset porque ya cortamos el array
                 goToSection(item.id);

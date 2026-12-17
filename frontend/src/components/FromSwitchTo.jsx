@@ -1,13 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import ReactCountryFlag from "react-country-flag";
+import { FIAT_FLAGS, FIAT_NAMES } from "../constants/fiats.js";
 
-const NeonModeSwitchFlag = ({
-  mode,
-  setMode,
-  baseFiat,
-  fiatFlags,
-  fiatNames,
-}) => {
+const NeonModeSwitchFlag = ({ mode, setMode, baseFiat }) => {
   const [flip, setFlip] = useState(false);
   const [shake, setShake] = useState(false);
   const initializedRef = useRef(false);
@@ -42,8 +37,10 @@ const NeonModeSwitchFlag = ({
         Toca para cambiar
       </div>
 
-      <div
+      <button
+        type="button"
         onClick={toggle}
+        aria-label={`Cambiar modo a ${mode === "desde" ? "Para" : "Desde"} ${baseFiat.fiat}`}
         className={`relative w-[260px] h-16 rounded-full bg-[#0d1f3a] border border-[#29d3ff66]
           cursor-pointer overflow-hidden perspective duration-300
           shadow-[0_0_18px_#1bcfff66] hover:shadow-[0_0_25px_#1bcfffaa]
@@ -60,9 +57,10 @@ const NeonModeSwitchFlag = ({
           {/* Front */}
           <div className="absolute inset-0 backface-hidden flex items-center justify-center gap-3">
             <ReactCountryFlag
-              countryCode={fiatFlags[baseFiat.fiat]}
+              countryCode={FIAT_FLAGS[baseFiat.fiat]}
               svg
               style={{ fontSize: "2em" }}
+              aria-hidden="true"
             />
 
             <div className="flex flex-col items-center">
@@ -72,7 +70,7 @@ const NeonModeSwitchFlag = ({
                   : `PARA ${baseFiat.fiat}`}
               </span>
               <div className="text-xs text-gray-300">
-                {fiatNames[baseFiat.fiat]}
+                {FIAT_NAMES[baseFiat.fiat]}
               </div>
             </div>
           </div>
@@ -80,9 +78,10 @@ const NeonModeSwitchFlag = ({
           {/* Back */}
           <div className="absolute inset-0 rotate-y-180 backface-hidden flex items-center justify-center gap-3">
             <ReactCountryFlag
-              countryCode={fiatFlags[baseFiat.fiat]}
+              countryCode={FIAT_FLAGS[baseFiat.fiat]}
               svg
               style={{ fontSize: "2em" }}
+              aria-hidden="true"
             />
 
             <div className="flex flex-col items-center">
@@ -92,12 +91,12 @@ const NeonModeSwitchFlag = ({
                   : `PARA ${baseFiat.fiat}`}
               </span>
               <div className="text-xs text-gray-300">
-                {fiatNames[baseFiat.fiat]}
+                {FIAT_NAMES[baseFiat.fiat]}
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </button>
 
       {/* Desktop tooltip */}
       <div className="hidden md:block text-xs text-cyan-200 opacity-70 mt-1">

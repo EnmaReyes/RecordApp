@@ -1,7 +1,7 @@
 import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
-import axios from "axios";
 import { useCurrencies } from "../../context/useCurrencies";
 import { toast } from "react-toastify";
+import { http } from "../../services/http.js";
 
 const GoogleLoginButton = () => {
   const { login } = useCurrencies();
@@ -18,11 +18,9 @@ const GoogleLoginButton = () => {
         try {
           const googleToken = credentialResponse.credential;
 
-          const res = await axios.post(`${BASE_URL}/api/auth/google`, {
+          const res = await http.post(`${BASE_URL}/api/auth/google`, {
             token: googleToken,
           });
-
-          console.log("Data del post: ", res.data);
 
           login(res.data);
 
