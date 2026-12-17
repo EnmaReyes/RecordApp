@@ -1,8 +1,7 @@
 import React from "react";
-import { useCurrencies } from "../context/CurrencyProvider";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 
 const Marginrates = ({ margin, onChangeMargin }) => {
-  const { useMediaQuery } = useCurrencies();
   const isDesktop = useMediaQuery("(min-width: 768px)");
 
   return (

@@ -1,13 +1,9 @@
 import React, { useState, useMemo } from "react";
-import { useCurrencies } from "../context/CurrencyProvider.jsx";
+import { useCurrencies } from "../context/useCurrencies.js";
 import ExchangeCard from "./ExchangeCards.jsx";
 import WhatsAppButton from "./WhatsAppButton.jsx";
 import NeonModeSwitchFlag from "./FromSwitchTo.jsx";
 import { CopyRatesButton } from "./CopyRatesButton.jsx";
-import {
-  calculateGeneral,
-  calculateCOPtoFiat,
-} from "../utils/exchangeRates.js";
 import { useCallback } from "react";
 import {
   IoIosArrowDropdownCircle,

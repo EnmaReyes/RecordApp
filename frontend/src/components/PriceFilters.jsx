@@ -1,5 +1,48 @@
 import React from "react";
-import { useCurrencies } from "../context/CurrencyProvider";
+import { useCurrencies } from "../context/useCurrencies";
+
+const getLocalDate = (date) => {
+  const d = new Date(date);
+
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const getToday = () => {
+  return getLocalDate(new Date());
+};
+
+const getYesterday = () => {
+  const date = new Date();
+
+  date.setDate(date.getDate() - 1);
+
+  return getLocalDate(date);
+};
+
+const sortSnapshots = (data) => {
+  if (!Array.isArray(data)) return [];
+
+  return [...data].sort(
+    (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+  );
+};
+
+const formatSnapshotDate = (date) => {
+  if (!date) return "--";
+
+  return new Intl.DateTimeFormat("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(date));
+};
 
 const PriceFilters = ({ selectedSnapshot, onSnapshotChange }) => {
   const {
@@ -15,53 +58,6 @@ const PriceFilters = ({ selectedSnapshot, onSnapshotChange }) => {
   const [visibleSnapshots, setVisibleSnapshots] = React.useState([]);
 
   const initializedRef = React.useRef(false);
-
-  /* ============================================================
-     HELPERS
-  ============================================================ */
-
-  const getLocalDate = (date) => {
-    const d = new Date(date);
-
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
-  };
-
-  const getToday = () => {
-    return getLocalDate(new Date());
-  };
-
-  const getYesterday = () => {
-    const date = new Date();
-
-    date.setDate(date.getDate() - 1);
-
-    return getLocalDate(date);
-  };
-
-  const sortSnapshots = (data) => {
-    if (!Array.isArray(data)) return [];
-
-    return [...data].sort(
-      (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-    );
-  };
-
-  const formatSnapshotDate = (date) => {
-    if (!date) return "--";
-
-    return new Intl.DateTimeFormat("es-AR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(new Date(date));
-  };
 
   /* ============================================================
      CARGAR SNAPSHOTS DE HOY AL INICIAR
@@ -105,7 +101,7 @@ const PriceFilters = ({ selectedSnapshot, onSnapshotChange }) => {
     };
 
     initializeHistory();
-  }, []);
+  }, [fetchHistoryByDate, fetchHistorySnapshot, onSnapshotChange]);
 
   /* ============================================================
      APLICAR FILTRO

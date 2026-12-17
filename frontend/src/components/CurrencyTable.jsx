@@ -1,10 +1,10 @@
 import React from "react";
-import { useCurrencies } from "../context/CurrencyProvider";
+import { useCurrencies } from "../context/useCurrencies";
 import ReactCountryFlag from "react-country-flag";
 import "../index.css";
 import PriceFilters from "./PriceFilters";
 
-export const FIAT_NAMES = {
+const FIAT_NAMES = {
   USD: "Zelle Dollar",
   EUR: "Euro",
   CLP: "Pesos chilenos",
@@ -19,7 +19,7 @@ export const FIAT_NAMES = {
   ECU: "Ecuador USD",
 };
 
-export const FIAT_FLAGS = {
+const FIAT_FLAGS = {
   USD: "US",
   EUR: "EU",
   CLP: "CL",

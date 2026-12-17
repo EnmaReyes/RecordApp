@@ -56,7 +56,7 @@ const CopyRatesButton = ({ baseFiat, mode, allPairs, calculatedRates }) => {
         // 💥 animación del botón
         animateButton();
       })
-      .catch((e) => {
+      .catch(() => {
         toast.error("Error al copiar");
       });
   };
@@ -137,7 +137,7 @@ Tasa en: *${formatRate(rate)}*`;
 
         vibrate();
       })
-      .catch((e) => {
+      .catch(() => {
         toast.error("Error al copiar");
       });
   };

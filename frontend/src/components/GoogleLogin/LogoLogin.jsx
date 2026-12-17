@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { useCurrencies } from "../../context/CurrencyProvider.jsx";
+import { useCurrencies } from "../../context/useCurrencies.js";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import GoogleLoginButton from "./GoogleLoginButton.jsx";
 import { RiArrowDownWideFill, RiArrowUpWideFill } from "react-icons/ri";
 import EditUserModal from "./EditUserModal.jsx";
 
 const LogoLogin = () => {
-  const { auth, logout, useMediaQuery } = useCurrencies();
+  const { auth, logout } = useCurrencies();
   const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
 
