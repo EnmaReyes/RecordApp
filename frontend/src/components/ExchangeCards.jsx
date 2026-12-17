@@ -20,7 +20,6 @@ export default function ExchangeCard({
   onRateCalculated,
 }) {
   const [margin, setMargin] = useState(initialMargin);
-  const [calculatedRate, setCalculatedRate] = useState(null);
   const navigate = useNavigate();
 
   const rate = useMemo(() => {
@@ -43,24 +42,16 @@ export default function ExchangeCard({
   const rateNumeric = rate;
 
   // Determinar calculatedRate inicial basado en la lógica de formatRate
-  const initialCalculatedRate = useMemo(() => {
-    if (!rateNumeric || isNaN(rateNumeric)) return 2;
+  const initialCalculatedRate =
+    !rateNumeric || isNaN(rateNumeric)
+      ? 2
+      : rateNumeric < 0.9
+        ? 3
+        : 2;
 
-    if (rateNumeric < 0.009) {
-      return 3;
-    }
-    if (rateNumeric < 0.9) {
-      return 3;
-    }
-    return 2;
-  }, [rateNumeric]);
-
-  // Usar el estado inicial calculado
-  useEffect(() => {
-    if (calculatedRate === null) {
-      setCalculatedRate(initialCalculatedRate);
-    }
-  }, [initialCalculatedRate, calculatedRate]);
+  const [calculatedRate, setCalculatedRate] = useState(
+    initialCalculatedRate,
+  );
 
   // Formatear rate con decimales dinámicos basado en calculatedRate
   const displayRate = useMemo(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { HiHome } from "react-icons/hi2";
 import { BsCurrencyExchange } from "react-icons/bs";
 import { PiCurrencyDollarSimpleFill } from "react-icons/pi";
@@ -36,14 +36,15 @@ const items = [
 ];
 
 export default function MobileNavbar() {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeSectionId, setActiveSectionId] = useState("inicio");
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Mantiene el ícono activo sincronizado con la ruta actual
-  useEffect(() => {
-    setActiveIndex(location.pathname === "/calculator" ? 3 : 0);
-  }, [location.pathname]);
+  // El índice activo se deriva de la ruta y de la última sección pulsada
+  const activeIndex =
+    location.pathname === "/calculator"
+      ? 3
+      : items.findIndex((item) => item.id === activeSectionId);
 
   const goToSection = (id) => {
     // La calculadora es una ruta propia: navegación directa, sin setTimeout
@@ -61,7 +62,8 @@ export default function MobileNavbar() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 w-full z-50"
+      className="fixed bottom-0 left-0 w-full z-50 bg-white"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       aria-label="Navegación principal móvil"
     >
       <div className="relative flex h-16 items-center justify-between bg-white shadow-lg border-t px-5">
@@ -74,7 +76,7 @@ export default function MobileNavbar() {
               aria-label={item.ariaLabel}
               aria-current={activeIndex === index ? "page" : undefined}
               onClick={() => {
-                setActiveIndex(index);
+                setActiveSectionId(item.id);
                 goToSection(item.id);
               }}
               className={
@@ -106,7 +108,7 @@ export default function MobileNavbar() {
               aria-label={item.ariaLabel}
               aria-current={activeIndex === index + 2 ? "page" : undefined}
               onClick={() => {
-                setActiveIndex(index + 2); // offset porque ya cortamos el array
+                setActiveSectionId(item.id);
                 goToSection(item.id);
               }}
               className={
