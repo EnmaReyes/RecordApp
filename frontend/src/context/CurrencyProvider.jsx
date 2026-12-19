@@ -18,7 +18,8 @@ export const CurrencyProvider = ({ children }) => {
   // ============================================================
 
   const [currencies, setCurrencies] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true para cubrir la carga inicial desde la DB
+  const [loading, setLoading] = useState(true);
 
   // ============================================================
   // 🕘 HISTORIAL
@@ -32,6 +33,21 @@ export const CurrencyProvider = ({ children }) => {
 
   // Loading independiente del historial
   const [historyLoading, setHistoryLoading] = useState(false);
+
+  /*
+   * Señal de actualización:
+   *
+   * Se incrementa cuando el usuario actualiza tasas (todas o un fiat)
+   * para que la UI de historial se sincronice sin recargar la página.
+   * Incluye el snapshot creado por la actualización completa para
+   * poder seleccionarlo aunque el listado por fecha aún no lo incluya.
+   */
+  const [refreshInfo, setRefreshInfo] = useState({
+    version: 0,
+    snapshotId: null,
+    createdAt: null,
+    isFullUpdate: false,
+  });
 
   const apiUrl = import.meta.env.VITE_API_URL;
   const urlDB = import.meta.env.VITE_URLDB;
@@ -71,13 +87,17 @@ export const CurrencyProvider = ({ children }) => {
 
   const updateFromApi = useCallback(async () => {
     try {
-      await http.get(apiUrl, {
+      const response = await http.get(apiUrl, {
         headers: {
           "Cache-Control": "no-cache",
         },
       });
+
+      return response.data ?? {};
     } catch (error) {
       console.error("❌ Error updating currencies from API:", error);
+
+      return null;
     }
   }, [apiUrl]);
 
@@ -112,6 +132,18 @@ export const CurrencyProvider = ({ children }) => {
               (a, b) => FIAT_ORDER.indexOf(a.fiat) - FIAT_ORDER.indexOf(b.fiat),
             ),
         );
+
+        /*
+         * La actualización de un solo fiat crea un snapshot parcial
+         * (solo esa moneda). No debe seleccionarse como historial
+         * completo, pero sí avisa que la lista debe refrescarse.
+         */
+        setRefreshInfo((prev) => ({
+          version: prev.version + 1,
+          snapshotId: null,
+          createdAt: null,
+          isFullUpdate: false,
+        }));
       } catch (error) {
         console.error(`❌ Error updating ${fiat}:`, error);
       }
@@ -333,7 +365,9 @@ export const CurrencyProvider = ({ children }) => {
     if (initialFetchDoneRef.current) return;
     initialFetchDoneRef.current = true;
 
-    fetchFromDB();
+    fetchFromDB().finally(() => {
+      setLoading(false);
+    });
   }, [fetchFromDB]);
 
   // Si el cliente HTTP detecta un 401, limpia también el estado de React
@@ -354,8 +388,17 @@ export const CurrencyProvider = ({ children }) => {
     setLoading(true);
 
     try {
-      await updateFromApi();
+      const updateResult = await updateFromApi();
       await fetchFromDB();
+
+      if (updateResult) {
+        setRefreshInfo((prev) => ({
+          version: prev.version + 1,
+          snapshotId: updateResult.snapshotId ?? null,
+          createdAt: updateResult.history?.createdAt ?? null,
+          isFullUpdate: true,
+        }));
+      }
     } finally {
       setLoading(false);
     }
@@ -474,6 +517,7 @@ export const CurrencyProvider = ({ children }) => {
       snapshots,
       historyPrices,
       historyLoading,
+      refreshInfo,
       fetchSnapshots,
       fetchHistorySnapshot,
       fetchHistoryByDate,
@@ -493,6 +537,7 @@ export const CurrencyProvider = ({ children }) => {
       snapshots,
       historyPrices,
       historyLoading,
+      refreshInfo,
       fetchSnapshots,
       fetchHistorySnapshot,
       fetchHistoryByDate,

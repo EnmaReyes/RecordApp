@@ -2,11 +2,16 @@ import React from "react";
 import { useCurrencies } from "../context/useCurrencies";
 import ReactCountryFlag from "react-country-flag";
 import PriceFilters from "./PriceFilters";
-import { FIAT_FLAGS, FIAT_NAMES } from "../constants/fiats.js";
+import { FIAT_FLAGS, FIAT_NAMES, FIAT_ORDER } from "../constants/fiats.js";
 
 /* ============================================================
    FORMATEAR NÚMEROS
 ============================================================ */
+
+const numberFormatter = new Intl.NumberFormat("es-AR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 const formatNumber = (value) => {
   const num = Number(value);
@@ -15,10 +20,7 @@ const formatNumber = (value) => {
     return "--";
   }
 
-  return new Intl.NumberFormat("es-AR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(num);
+  return numberFormatter.format(num);
 };
 
 /* ============================================================
@@ -160,6 +162,7 @@ const CurrencyRow = React.memo(function CurrencyRow({
           font-mono
           text-sm
           sm:text-base
+          tabular-nums
           text-white/90
         "
       >
@@ -177,6 +180,7 @@ const CurrencyRow = React.memo(function CurrencyRow({
           font-mono
           text-sm
           sm:text-base
+          tabular-nums
           text-white/90
         "
       >
@@ -193,6 +197,7 @@ const CurrencyRow = React.memo(function CurrencyRow({
           px-4
           rounded-r-xl
           font-semibold
+          tabular-nums
           text-accent
           text-sm
           sm:text-base
@@ -203,6 +208,42 @@ const CurrencyRow = React.memo(function CurrencyRow({
     </tr>
   );
 });
+
+/* ============================================================
+   FILA SKELETON (MISMA ALTURA QUE CurrencyRow)
+============================================================ */
+
+const SkeletonRow = ({ code, name }) => (
+  <tr className="bg-white/[0.035]" aria-hidden="true">
+    <td className="py-3.5 px-4 rounded-l-xl">
+      <div className="flex items-center">
+        <div className="w-10 h-10 rounded-xl bg-white/[0.06] animate-pulse mr-3 shrink-0" />
+
+        <div>
+          <div className="font-semibold text-white tracking-wide opacity-30">
+            {code}
+          </div>
+
+          <div className="text-xs sm:text-sm text-white/45 mt-0.5 opacity-30">
+            {name}
+          </div>
+        </div>
+      </div>
+    </td>
+
+    <td className="py-3.5 px-4 font-mono text-sm sm:text-base tabular-nums text-white/90">
+      <span className="inline-block h-[1em] w-20 rounded bg-white/[0.08] animate-pulse align-middle" />
+    </td>
+
+    <td className="py-3.5 px-4 font-mono text-sm sm:text-base tabular-nums text-white/90">
+      <span className="inline-block h-[1em] w-20 rounded bg-white/[0.08] animate-pulse align-middle" />
+    </td>
+
+    <td className="py-3.5 px-4 rounded-r-xl font-semibold tabular-nums text-accent text-sm sm:text-base">
+      <span className="inline-block h-[1em] w-16 rounded bg-white/[0.08] animate-pulse align-middle" />
+    </td>
+  </tr>
+);
 
 /* ============================================================
    TABLA PRINCIPAL
@@ -232,6 +273,29 @@ const CurrencyTable = ({ onRefreshOneFiat }) => {
    * Datos que se muestran en la tabla.
    */
   const displayedCurrencies = isHistory ? safeHistoryPrices : safeCurrencies;
+
+  /*
+   * Skeletons:
+   *
+   * - Carga inicial de precios actuales (sin datos todavía).
+   * - Carga de historial sin precios que mostrar.
+   *
+   * Mientras haya filas visibles no se reemplaza la tabla por un
+   * skeleton: así no hay saltos de altura durante refresh o cambios
+   * de snapshot.
+   */
+  const showSkeleton =
+    (loading && displayedCurrencies.length === 0) ||
+    (historyLoading && displayedCurrencies.length === 0);
+
+  const isEmpty = !showSkeleton && displayedCurrencies.length === 0;
+
+  /*
+   * El borde animado no se muestra mientras la tarjeta está en
+   * loading; de lo contrario el gradiente cónico giratorio queda
+   * como único contenido visible.
+   */
+  const hideBorderAnimation = loading || showSkeleton;
 
   /* ==========================================================
      ACTUALIZAR UNA MONEDA
@@ -267,60 +331,15 @@ const CurrencyTable = ({ onRefreshOneFiat }) => {
   );
 
   /* ==========================================================
-     LOADING INICIAL
-  ========================================================== */
-
-  if (loading && safeCurrencies.length === 0) {
-    return (
-      <div
-        className="
-          min-h-screen
-          w-full
-          flex
-          items-center
-          justify-center
-          bg-transparent
-          text-white
-        "
-      >
-        <div className="text-center" role="status" aria-live="polite">
-          <div
-            aria-hidden="true"
-            className="
-              w-8
-              h-8
-              mx-auto
-              mb-3
-              border-2
-              border-accent
-              border-t-transparent
-              rounded-full
-              animate-spin
-            "
-          />
-
-          <p
-            className="
-              text-sm
-              text-white/60
-            "
-          >
-            Cargando precios...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  /* ==========================================================
      RENDER
   ========================================================== */
 
   return (
     <div
       id="prices"
-      className="
+      className={`
         card-wrapper
+        ${hideBorderAnimation ? "is-loading" : ""}
         min-h-screen
         w-[98%]
         md:w-[92%]
@@ -331,7 +350,7 @@ const CurrencyTable = ({ onRefreshOneFiat }) => {
         justify-center
         text-white
         my-10
-      "
+      `}
     >
       {/*
        * IMPORTANTE:
@@ -453,7 +472,8 @@ const CurrencyTable = ({ onRefreshOneFiat }) => {
             {historyLoading && (
               <span
                 className="
-                  flex
+                  hidden
+                  sm:flex
                   items-center
                   gap-2
                   text-xs
@@ -498,10 +518,16 @@ const CurrencyTable = ({ onRefreshOneFiat }) => {
         </div>
 
         {/* ====================================================
-            SIN DATOS
+            ESTADO CARGA / VACÍO / TABLA
         ==================================================== */}
 
-        {displayedCurrencies.length === 0 ? (
+        {showSkeleton && (
+          <span className="sr-only" role="status" aria-live="polite">
+            Cargando precios...
+          </span>
+        )}
+
+        {isEmpty ? (
           <div
             className="
               flex
@@ -569,6 +595,7 @@ const CurrencyTable = ({ onRefreshOneFiat }) => {
             "
           >
             <table
+              aria-busy={showSkeleton}
               className="
                 w-full
                 min-w-[650px]
@@ -634,17 +661,25 @@ const CurrencyTable = ({ onRefreshOneFiat }) => {
               {/* BODY */}
 
               <tbody>
-                {displayedCurrencies.map((cur) => (
-                  <CurrencyRow
-                    key={cur.id ?? cur.fiat}
-                    cur={cur}
-                    fiatName={FIAT_NAMES[cur.fiat]}
-                    fiatFlag={FIAT_FLAGS[cur.fiat]}
-                    isLoading={!isHistory && loadingFiat === cur.fiat}
-                    isHistory={isHistory}
-                    onRefresh={handleRefresh}
-                  />
-                ))}
+                {showSkeleton
+                  ? FIAT_ORDER.map((fiat) => (
+                      <SkeletonRow
+                        key={fiat}
+                        code={fiat}
+                        name={FIAT_NAMES[fiat] ?? fiat}
+                      />
+                    ))
+                  : displayedCurrencies.map((cur) => (
+                      <CurrencyRow
+                        key={cur.id ?? cur.fiat}
+                        cur={cur}
+                        fiatName={FIAT_NAMES[cur.fiat]}
+                        fiatFlag={FIAT_FLAGS[cur.fiat]}
+                        isLoading={!isHistory && loadingFiat === cur.fiat}
+                        isHistory={isHistory}
+                        onRefresh={handleRefresh}
+                      />
+                    ))}
               </tbody>
             </table>
           </div>
