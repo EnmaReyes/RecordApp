@@ -96,8 +96,15 @@ export const PriceHistoryModel = {
   },
 
   async getByDate(date, options = {}) {
-    const start = new Date(`${date}T00:00:00.000Z`);
-    const end = new Date(`${date}T23:59:59.999Z`);
+    const { start: startInput, end: endInput, ...queryOptions } = options;
+
+    /*
+     * Si el cliente envía el rango local (start/end en ISO), lo usamos
+     * para respetar su zona horaria. Sin rango, mantenemos el
+     * comportamiento histórico basado en fecha UTC.
+     */
+    const start = startInput ? new Date(startInput) : new Date(`${date}T00:00:00.000Z`);
+    const end = endInput ? new Date(endInput) : new Date(`${date}T23:59:59.999Z`);
 
     const rows = await PriceHistory.findAll({
       where: {
@@ -106,7 +113,7 @@ export const PriceHistoryModel = {
         },
       },
       order: [["createdAt", "DESC"]],
-      ...options,
+      ...queryOptions,
     });
 
     return rows.map(toPlain);
