@@ -43,6 +43,15 @@
   @apply absolute h-[160%] w-[160%] left-[-30%] top-[-30%] rounded-3xl animate-border-spin;
 }
 
+/*
+ * Durante la carga inicial (skeleton) no debe verse el borde animado:
+ * el contenido de la tarjeta todavía no existe y el gradiente cónico
+ * quedaría como un fondo de dos colores girando sin contexto.
+ */
+.card-wrapper.is-loading::before {
+  display: none;
+}
+
 .card-content {
   @apply relative w-[calc(100%-2px)] h-[calc(100%-2px)] m-[1.5px] bg-linear-to-b from-slate-800 to-slate-900 rounded-2xl;
 }
