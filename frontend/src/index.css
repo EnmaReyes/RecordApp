@@ -1,40 +1,61 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.js";
 
-/* === Animación personalizada === */
-@layer utilities {
-  @keyframes border-spin {
-    0% {
-      transform: rotate(0deg);
-    }
-    100% {
-      transform: rotate(360deg);
-    }
-  }
-
-  .animate-border-spin {
-    animation: border-spin 3s linear infinite;
-  }
-
-  .card-wrapper {
-    @apply relative rounded-2xl overflow-hidden;
-  }
-
-  .card-wrapper::before {
-    content: "";
-    background: conic-gradient(
-      rgba(6, 207, 238, 0.5) 0deg,
-      rgba(3, 150, 173, 0.5) 120deg,
-      transparent 150deg
-    );
-  @apply absolute h-[160%] w-[160%] left-[-30%] top-[-30%] rounded-3xl animate-border-spin;
-  }
-
-  .card-content {
-    @apply relative w-[calc(100%-2px)] h-[calc(100%-2px)] m-[1.5px] bg-gradient-to-b from-slate-800 to-slate-900 rounded-2xl ;
+/*
+ * Tailwind 4 usa `currentColor` como color de borde por defecto.
+ * Restauramos el gris de Tailwind 3 para no alterar el diseño existente.
+ */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
   }
 }
+
+/* === Animación personalizada === */
+@keyframes border-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@utility animate-border-spin {
+  animation: border-spin 3s linear infinite;
+}
+
+.card-wrapper {
+  @apply relative rounded-2xl overflow-hidden;
+}
+
+.card-wrapper::before {
+  content: "";
+  background: conic-gradient(
+    rgba(6, 207, 238, 0.5) 0deg,
+    rgba(3, 150, 173, 0.5) 120deg,
+    transparent 150deg
+  );
+  @apply absolute h-[160%] w-[160%] left-[-30%] top-[-30%] rounded-3xl animate-border-spin;
+}
+
+/*
+ * Durante la carga inicial (skeleton) no debe verse el borde animado:
+ * el contenido de la tarjeta todavía no existe y el gradiente cónico
+ * quedaría como un fondo de dos colores girando sin contexto.
+ */
+.card-wrapper.is-loading::before {
+  display: none;
+}
+
+.card-content {
+  @apply relative w-[calc(100%-2px)] h-[calc(100%-2px)] m-[1.5px] bg-linear-to-b from-slate-800 to-slate-900 rounded-2xl;
+}
+
 /* === Efecto 3D === */
 .perspective {
   perspective: 1000px;
@@ -62,10 +83,9 @@
   100% { transform: translateX(0); }
 }
 
-.animate-shake {
+@utility animate-shake {
   animation: shake 0.35s ease-in-out;
 }
-
 
 /* Neon shadow effects buton Copy */
 .shadow-neon-blue {

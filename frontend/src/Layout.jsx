@@ -4,7 +4,10 @@ import MobileNavbar from "./components/MobileNavbar.jsx";
 
 export const Layout = () => {
   return (
-    <div className="bg-home-gradient min-h-screen text-white">
+    <div
+      className="bg-home-gradient min-h-screen text-white"
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
+    >
       {/* Header → tablet y desktop */}
       <div className="sticky top-0 z-10 hidden md:block">
         <Header />

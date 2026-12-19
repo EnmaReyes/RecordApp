@@ -47,11 +47,21 @@ export const Calculator = ({ from, to }) => {
   const [margin, setMargin] = useState(getDefaultMargin(fromFiat));
   const debouncedMargin = useDebounce(margin, 180);
 
-  useEffect(() => {
-    setMargin(getDefaultMargin(fromFiat));
+  const resetAmounts = () => {
     setFromAmount("");
     setToAmount("");
-  }, [fromFiat, toFiat]);
+  };
+
+  const handleFromFiatChange = (nextFiat) => {
+    setFromFiat(nextFiat);
+    setMargin(getDefaultMargin(nextFiat));
+    resetAmounts();
+  };
+
+  const handleToFiatChange = (nextFiat) => {
+    setToFiat(nextFiat);
+    resetAmounts();
+  };
 
   /* ------------------ Monedas ------------------ */
   const fromCurrency = useMemo(
@@ -113,8 +123,8 @@ export const Calculator = ({ from, to }) => {
   const handleSwap = () => {
     setFromFiat(toFiat);
     setToFiat(fromFiat);
-    setFromAmount("");
-    setToAmount("");
+    setMargin(getDefaultMargin(toFiat));
+    resetAmounts();
   };
 
   return (
@@ -143,7 +153,7 @@ export const Calculator = ({ from, to }) => {
               <CurrencySelector
                 value={fromFiat}
                 currencies={currencies}
-                onChange={setFromFiat}
+                onChange={handleFromFiatChange}
               />
             </div>
 
@@ -218,7 +228,7 @@ export const Calculator = ({ from, to }) => {
               <CurrencySelector
                 value={toFiat}
                 currencies={currencies}
-                onChange={setToFiat}
+                onChange={handleToFiatChange}
               />
             </div>
 

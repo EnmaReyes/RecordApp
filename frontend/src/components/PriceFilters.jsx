@@ -38,9 +38,9 @@ const formatSnapshotDate = (date) => {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    hour12: false,
+    hour12: true,
   }).format(new Date(date));
 };
 
@@ -50,6 +50,7 @@ const PriceFilters = ({ selectedSnapshot, onSnapshotChange }) => {
     fetchHistoryByDate,
     fetchHistorySnapshot,
     historyLoading,
+    refreshInfo,
     setHistoryPrices,
   } = useCurrencies();
 
@@ -57,7 +58,57 @@ const PriceFilters = ({ selectedSnapshot, onSnapshotChange }) => {
 
   const [visibleSnapshots, setVisibleSnapshots] = React.useState([]);
 
+  const [customDate, setCustomDate] = React.useState("");
+
   const initializedRef = React.useRef(false);
+
+  const refreshVersion = refreshInfo?.version ?? 0;
+
+  const lastRefreshVersionRef = React.useRef(refreshVersion);
+
+  const loadSnapshotsForFilter = React.useCallback(
+    async (filter, customDateValue = "") => {
+      if (filter === "today") {
+        const data = await fetchHistoryByDate(getToday());
+
+        return sortSnapshots(data);
+      }
+
+      if (filter === "yesterday") {
+        const data = await fetchHistoryByDate(getYesterday());
+
+        return sortSnapshots(data);
+      }
+
+      if (filter === "7days") {
+        const data = await fetchSnapshots();
+
+        if (!Array.isArray(data)) return [];
+
+        const now = new Date();
+        const sevenDaysAgo = new Date(now);
+
+        sevenDaysAgo.setDate(now.getDate() - 7);
+
+        const filtered = data.filter((snapshot) => {
+          const snapshotDate = new Date(snapshot.createdAt);
+
+          return snapshotDate >= sevenDaysAgo && snapshotDate <= now;
+        });
+
+        return sortSnapshots(filtered);
+      }
+
+      if (filter === "custom" && customDateValue) {
+        const data = await fetchHistoryByDate(customDateValue);
+
+        return sortSnapshots(data);
+      }
+
+      return [];
+    },
+    [fetchHistoryByDate, fetchSnapshots],
+  );
 
   /* ============================================================
      CARGAR SNAPSHOTS DE HOY AL INICIAR
@@ -118,60 +169,98 @@ const PriceFilters = ({ selectedSnapshot, onSnapshotChange }) => {
     setHistoryPrices([]);
 
     try {
-      if (filter === "today") {
-        const today = getToday();
+      const sorted = await loadSnapshotsForFilter(filter, customDate);
 
-        const data = await fetchHistoryByDate(today);
-
-        setVisibleSnapshots(sortSnapshots(data));
-
-        return;
-      }
-
-      if (filter === "yesterday") {
-        const yesterday = getYesterday();
-
-        const data = await fetchHistoryByDate(yesterday);
-
-        setVisibleSnapshots(sortSnapshots(data));
-
-        return;
-      }
-
-      if (filter === "7days") {
-        const data = await fetchSnapshots();
-
-        if (!Array.isArray(data)) {
-          setVisibleSnapshots([]);
-          return;
-        }
-
-        const now = new Date();
-
-        const sevenDaysAgo = new Date();
-
-        sevenDaysAgo.setDate(now.getDate() - 7);
-
-        const filtered = data.filter((snapshot) => {
-          const snapshotDate = new Date(snapshot.createdAt);
-
-          return snapshotDate >= sevenDaysAgo && snapshotDate <= now;
-        });
-
-        setVisibleSnapshots(sortSnapshots(filtered));
-
-        return;
-      }
-
-      if (filter === "custom") {
-        setVisibleSnapshots([]);
-      }
+      setVisibleSnapshots(sorted);
     } catch (error) {
       console.error("❌ Error aplicando filtro:", error);
 
       setVisibleSnapshots([]);
     }
   };
+
+  /* ============================================================
+     SINCRONIZAR TRAS ACTUALIZAR TASAS
+  ============================================================ */
+
+  React.useEffect(() => {
+    if (refreshVersion === lastRefreshVersionRef.current) return;
+
+    lastRefreshVersionRef.current = refreshVersion;
+
+    let cancelled = false;
+
+    const syncAfterUpdate = async () => {
+      /*
+       * Al actualizar tasas salimos del historial para mostrar
+       * los precios actuales recién guardados en la DB. Si la
+       * actualización fue completa y seguimos en "Hoy",
+       * seleccionamos el snapshot nuevo para conservar la hora
+       * de actualización en el selector.
+       */
+      onSnapshotChange(null);
+      setHistoryPrices([]);
+
+      try {
+        let list = await loadSnapshotsForFilter(activeFilter, customDate);
+
+        if (cancelled) return;
+
+        const newSnapshotId = refreshInfo?.snapshotId;
+
+        if (activeFilter === "today" && newSnapshotId) {
+          const alreadyListed = list.some(
+            (snapshot) => snapshot.snapshotId === newSnapshotId,
+          );
+
+          if (!alreadyListed) {
+            list = [
+              {
+                snapshotId: newSnapshotId,
+                createdAt: refreshInfo.createdAt ?? new Date().toISOString(),
+              },
+              ...list,
+            ];
+          }
+        }
+
+        setVisibleSnapshots(list);
+
+        if (
+          activeFilter === "today" &&
+          refreshInfo?.isFullUpdate &&
+          newSnapshotId
+        ) {
+          const prices = await fetchHistorySnapshot(newSnapshotId);
+
+          if (!cancelled && Array.isArray(prices) && prices.length > 0) {
+            onSnapshotChange(newSnapshotId);
+          }
+        }
+      } catch (error) {
+        console.error("❌ Error sincronizando historial tras actualizar:", error);
+
+        if (!cancelled) {
+          setVisibleSnapshots([]);
+        }
+      }
+    };
+
+    syncAfterUpdate();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    refreshVersion,
+    refreshInfo,
+    activeFilter,
+    customDate,
+    loadSnapshotsForFilter,
+    fetchHistorySnapshot,
+    onSnapshotChange,
+    setHistoryPrices,
+  ]);
 
   /* ============================================================
      SELECCIONAR FECHA PERSONALIZADA
@@ -182,15 +271,16 @@ const PriceFilters = ({ selectedSnapshot, onSnapshotChange }) => {
 
     if (!date) return;
 
+    setCustomDate(date);
     setActiveFilter("custom");
 
     onSnapshotChange(null);
     setHistoryPrices([]);
 
     try {
-      const data = await fetchHistoryByDate(date);
+      const sorted = await loadSnapshotsForFilter("custom", date);
 
-      setVisibleSnapshots(sortSnapshots(data));
+      setVisibleSnapshots(sorted);
     } catch (error) {
       console.error("❌ Error buscando fecha:", error);
 
@@ -550,58 +640,51 @@ const PriceFilters = ({ selectedSnapshot, onSnapshotChange }) => {
             ))}
           </select>
 
-          {/* CHEVRON */}
+          {/* ESTADO DEL SELECTOR (no altera el layout) */}
 
-          <span
-            aria-hidden="true"
-            className="
-              pointer-events-none
-              absolute
-              right-3
-              top-1/2
-              -translate-y-1/2
-              text-accent
-              text-[10px]
-            "
-          >
-            ▼
-          </span>
-        </div>
-
-        {/* LOADING */}
-
-        {historyLoading && (
-          <div
-            className="
-              flex
-              items-center
-              gap-2
-              px-2
-              text-[11px]
-              sm:text-xs
-              text-accent
-              whitespace-nowrap
-            "
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
+          {historyLoading ? (
             <span
               aria-hidden="true"
               className="
-                w-2
-                h-2
+                pointer-events-none
+                absolute
+                right-3
+                top-1/2
+                -translate-y-1/2
+                w-3.5
+                h-3.5
+                border-2
+                border-accent
+                border-t-transparent
                 rounded-full
-                bg-accent
-                animate-pulse
+                animate-spin
               "
             />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="
+                pointer-events-none
+                absolute
+                right-3
+                top-1/2
+                -translate-y-1/2
+                text-accent
+                text-[10px]
+              "
+            >
+              ▼
+            </span>
+          )}
+        </div>
 
-            <span>Cargando actualización...</span>
-          </div>
+        {/* ESTADO ACCESIBLE (sin ocupar espacio visible) */}
+
+        {historyLoading && (
+          <span className="sr-only" role="status" aria-live="polite">
+            Cargando actualización...
+          </span>
         )}
-
-        {/* ESTADO ACCESIBLE */}
 
         {!historyLoading && visibleSnapshots.length === 0 && (
           <span className="sr-only" role="status" aria-live="polite">

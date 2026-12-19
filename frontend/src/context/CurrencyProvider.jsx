@@ -10,37 +10,7 @@ import { clearAuthStorage } from "../utils/authStorage.js";
 import { FIAT_ORDER } from "../constants/fiats.js";
 import { CurrencyContext } from "./useCurrencies.js";
 import { http } from "../services/http.js";
-
-const normalizeCurrency = (item) => ({
-  id: item.id,
-  fiat: item.fiat,
-
-  buyPrice: item.buyPrice ?? item.buy_price,
-  sellPrice: item.sellPrice ?? item.sell_price,
-
-  buyMin: item.buyMin ?? item.buy_min,
-  buyMax: item.buyMax ?? item.buy_max,
-
-  sellMin: item.sellMin ?? item.sell_min,
-  sellMax: item.sellMax ?? item.sell_max,
-
-  buyMethods: item.buyMethods ?? item.buy_methods ?? [],
-  sellMethods: item.sellMethods ?? item.sell_methods ?? [],
-
-  buyAdvertiser: item.buyAdvertiser ?? item.buy_advertiser,
-
-  sellAdvertiser: item.sellAdvertiser ?? item.sell_advertiser,
-
-  buyPosition: item.buyPosition ?? item.buy_position,
-
-  sellPosition: item.sellPosition ?? item.sell_position,
-
-  source: item.source,
-
-  createdAt: item.createdAt ?? item.created_at,
-
-  updatedAt: item.updatedAt ?? item.updated_at,
-});
+import { normalizeCurrency } from "../utils/normalizeCurrency.js";
 
 export const CurrencyProvider = ({ children }) => {
   // ============================================================
@@ -48,7 +18,8 @@ export const CurrencyProvider = ({ children }) => {
   // ============================================================
 
   const [currencies, setCurrencies] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true para cubrir la carga inicial desde la DB
+  const [loading, setLoading] = useState(true);
 
   // ============================================================
   // 🕘 HISTORIAL
@@ -62,6 +33,21 @@ export const CurrencyProvider = ({ children }) => {
 
   // Loading independiente del historial
   const [historyLoading, setHistoryLoading] = useState(false);
+
+  /*
+   * Señal de actualización:
+   *
+   * Se incrementa cuando el usuario actualiza tasas (todas o un fiat)
+   * para que la UI de historial se sincronice sin recargar la página.
+   * Incluye el snapshot creado por la actualización completa para
+   * poder seleccionarlo aunque el listado por fecha aún no lo incluya.
+   */
+  const [refreshInfo, setRefreshInfo] = useState({
+    version: 0,
+    snapshotId: null,
+    createdAt: null,
+    isFullUpdate: false,
+  });
 
   const apiUrl = import.meta.env.VITE_API_URL;
   const urlDB = import.meta.env.VITE_URLDB;
@@ -101,13 +87,17 @@ export const CurrencyProvider = ({ children }) => {
 
   const updateFromApi = useCallback(async () => {
     try {
-      await http.get(apiUrl, {
+      const response = await http.get(apiUrl, {
         headers: {
           "Cache-Control": "no-cache",
         },
       });
+
+      return response.data ?? {};
     } catch (error) {
       console.error("❌ Error updating currencies from API:", error);
+
+      return null;
     }
   }, [apiUrl]);
 
@@ -142,6 +132,18 @@ export const CurrencyProvider = ({ children }) => {
               (a, b) => FIAT_ORDER.indexOf(a.fiat) - FIAT_ORDER.indexOf(b.fiat),
             ),
         );
+
+        /*
+         * La actualización de un solo fiat crea un snapshot parcial
+         * (solo esa moneda). No debe seleccionarse como historial
+         * completo, pero sí avisa que la lista debe refrescarse.
+         */
+        setRefreshInfo((prev) => ({
+          version: prev.version + 1,
+          snapshotId: null,
+          createdAt: null,
+          isFullUpdate: false,
+        }));
       } catch (error) {
         console.error(`❌ Error updating ${fiat}:`, error);
       }
@@ -363,7 +365,9 @@ export const CurrencyProvider = ({ children }) => {
     if (initialFetchDoneRef.current) return;
     initialFetchDoneRef.current = true;
 
-    fetchFromDB();
+    fetchFromDB().finally(() => {
+      setLoading(false);
+    });
   }, [fetchFromDB]);
 
   // Si el cliente HTTP detecta un 401, limpia también el estado de React
@@ -384,8 +388,17 @@ export const CurrencyProvider = ({ children }) => {
     setLoading(true);
 
     try {
-      await updateFromApi();
+      const updateResult = await updateFromApi();
       await fetchFromDB();
+
+      if (updateResult) {
+        setRefreshInfo((prev) => ({
+          version: prev.version + 1,
+          snapshotId: updateResult.snapshotId ?? null,
+          createdAt: updateResult.history?.createdAt ?? null,
+          isFullUpdate: true,
+        }));
+      }
     } finally {
       setLoading(false);
     }
@@ -504,6 +517,7 @@ export const CurrencyProvider = ({ children }) => {
       snapshots,
       historyPrices,
       historyLoading,
+      refreshInfo,
       fetchSnapshots,
       fetchHistorySnapshot,
       fetchHistoryByDate,
@@ -523,6 +537,7 @@ export const CurrencyProvider = ({ children }) => {
       snapshots,
       historyPrices,
       historyLoading,
+      refreshInfo,
       fetchSnapshots,
       fetchHistorySnapshot,
       fetchHistoryByDate,

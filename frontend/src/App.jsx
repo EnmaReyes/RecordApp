@@ -9,7 +9,6 @@ import { ToastContainer } from "react-toastify";
 import { useCurrencies } from "./context/useCurrencies";
 import { CalculatorSkeleton } from "./components/Calculator/CalculatorSkeleton";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
-import PWAInstallButton from "./components/PWAInstallButton";
 import UpdateNotification from "./components/UpdateNotification";
 import NotFound from "./components/common/NotFound";
 import { scrollToSection } from "./utils/scroll.js";
@@ -81,7 +80,6 @@ export default function App() {
       <ToastContainer />
       <UpdateNotification />
       <PWAInstallPrompt />
-      <PWAInstallButton />
     </>
   );
 }

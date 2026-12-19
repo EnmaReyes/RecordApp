@@ -36,5 +36,8 @@ jobs:
       - name: Lint estricto (0 warnings)
         run: npm run lint:strict
 
+      - name: Tests unitarios
+        run: npm run test -- --run
+
       - name: Build de producción
         run: npm run build
