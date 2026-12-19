@@ -322,11 +322,27 @@ export const CurrencyProvider = ({ children }) => {
       }
 
       try {
-        const response = await http.get(`${BaseUrl}/history/date/${date}`, {
-          headers: {
-            "Cache-Control": "no-cache",
-          },
+        /*
+         * El backend debe filtrar por el día local del usuario, no por
+         * el día UTC: un snapshot creado a las 22:21 (UTC-3) ya es del
+         * día siguiente en UTC y se perdía del selector.
+         */
+        const start = new Date(`${date}T00:00:00`);
+        const end = new Date(`${date}T23:59:59.999`);
+
+        const params = new URLSearchParams({
+          start: start.toISOString(),
+          end: end.toISOString(),
         });
+
+        const response = await http.get(
+          `${BaseUrl}/history/date/${date}?${params.toString()}`,
+          {
+            headers: {
+              "Cache-Control": "no-cache",
+            },
+          },
+        );
 
         const rawData = response.data.data || response.data;
 

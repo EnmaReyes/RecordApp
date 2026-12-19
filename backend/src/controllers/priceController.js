@@ -236,9 +236,30 @@ export async function getHistoryByFiat(req, res) {
 
 export async function getHistoryByDate(req, res) {
   const { date } = req.params;
+  const { start, end } = req.query;
 
   try {
-    const history = await PriceHistoryModel.getByDate(date);
+    let range;
+
+    if (start || end) {
+      const startDate = start ? new Date(start) : null;
+      const endDate = end ? new Date(end) : null;
+
+      if (
+        !startDate ||
+        !endDate ||
+        Number.isNaN(startDate.getTime()) ||
+        Number.isNaN(endDate.getTime())
+      ) {
+        return res.status(400).json({
+          error: "Rango de fechas inválido.",
+        });
+      }
+
+      range = { start: startDate, end: endDate };
+    }
+
+    const history = await PriceHistoryModel.getByDate(date, range);
 
     res.json({
       date,
